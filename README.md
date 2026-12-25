@@ -155,3 +155,10 @@ python strategy_engine.py --loop --interval 900
 
 - `charts.html` 仍按旧七门排序，但列表最多显示前5张卡，页头改为「技术面推荐·前5」。
 - 目标、指标门等计算口径未改；只是界面只展示排名前5。
+
+### 技术面切换 v2（2026-12-25）
+
+- `charts.html` 改为 v2 技术面 Top5：方向门（1d HH/HL + 1d收盘>MA50 + 4h HH/HL）、4h 多swing区、1h回踩/确认。
+- 分数=方向门50+1h同向20+离4h区≤2%15+1h确认15；只显示前5。旧七门的 ADX/SRSI 不参与。
+- `build_chart_data.py` 为4h区取500根4h（OKX API单页300根，已加after游标分页）；只保留最近90根用于画图体积。
+- 旧七门页备份在 `charts/charts_legacy.html`，不发布。新增 `v2_metrics.py`。

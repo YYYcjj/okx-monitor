@@ -37,6 +37,7 @@ from tw_conf import (OKX, SWING_P, ADX_THRESHOLD, ATR_MIN_RATIO, ATR_MAX_RATIO,
                      MIN_SWING_PCT_15M, STATE_FILE)
 from tw_calc import (calc_stoch_rsi_series, srsi_last, calc_atr, calc_adx,
                      structure_dir, find_swings, near_key_level)
+from v2_metrics import evaluate_v2
 
 # 注：`s4h`（4h SRSI）现在是**统一策略的第四道门（反向极值保险）**，因此随本文件输出；
 # 4h 结构方向（d4h）只用 MIN_SWING_PCT_4H 算出来做展示，不参与判定。
@@ -62,27 +63,50 @@ def r5(x):
 
 
 def fetch(inst, bar, limit=LIM["1D"]):
-    """取 K 线，返回 [[ts_sec, o, h, l, c], ...] 升序；失败返回 None。"""
-    for _ in range(4):
+    """取 K 线，返回 [[ts_sec, o, h, l, c], ...] 升序；失败返回 None。
+
+    OKX /market/candles 单次最多 300 根；超过300用 after 游标向前翻页。
+    目前只有 4H 要 500 根（v2 的4h区域回看500），1D/1H/15m 仍90根。
+    """
+    limit = int(limit)
+    for attempt in range(4):
         try:
-            r = requests.get(f"{OKX}/api/v5/market/candles",
-                             params={"instId": inst, "bar": bar, "limit": limit}, timeout=12)
-            if r.status_code == 429:
-                time.sleep(2.0)
-                continue
-            d = r.json()
-            if d.get("code") == "0":
-                rows = [[int(c[0]) // 1000, r5(c[1]), r5(c[2]), r5(c[3]), r5(c[4])]
-                        for c in d["data"]]
-                rows.reverse()
+            by_ts = {}
+            cursor = None
+            while len(by_ts) < limit:
+                n = min(300, limit - len(by_ts))
+                params = {"instId": inst, "bar": bar, "limit": str(n)}
+                if cursor is not None:
+                    params["after"] = cursor
+                r = requests.get(f"{OKX}/api/v5/market/candles", params=params, timeout=12)
+                if r.status_code == 429:
+                    time.sleep(2.0)
+                    continue
+                d = r.json()
+                if d.get("code") != "0":
+                    break
+                data = d.get("data") or []
+                if not data:
+                    break
+                for c in data:
+                    ts = int(c[0]) // 1000
+                    by_ts[ts] = [ts, r5(c[1]), r5(c[2]), r5(c[3]), r5(c[4])]
+                oldest = min(int(c[0]) for c in data)
+                if cursor is not None and oldest >= int(cursor):
+                    break  # 没再拿到更旧的数据，避免死循环
+                cursor = str(oldest)
+                if len(data) < n:
+                    break
+                time.sleep(0.06)
+            if by_ts:
+                rows = [by_ts[k] for k in sorted(by_ts)][-limit:]
                 return rows
         except Exception as e:
-            # 打出异常：否则字段/类型问题会被静默重试吞掉（2026-09-20 空跑 15 分钟就是栽在这）
-            print(f"    fetch {inst} {bar} 第{_ + 1}次失败: {type(e).__name__}: {e}", flush=True)
+            # 打出异常：否则字段/类型问题会被静默重试吞掉（2026-09-20 空跑 15 分钟就是栽这）
+            print(f"    fetch {inst} {bar} 第{attempt + 1}次失败: {type(e).__name__}: {e}", flush=True)
             time.sleep(0.5)
         time.sleep(0.06)
     return None
-
 
 def today_pushed():
     """当日已推送的信号键（形如 SPACE|趋势多），用于页面标注与排序。"""
@@ -124,7 +148,7 @@ def pick_coins():
 def build_coin(name):
     inst = f"{name}-USDT-SWAP"
     d1 = fetch(inst, "1D")
-    h4 = fetch(inst, "4H")
+    h4 = fetch(inst, "4H", 500)   # v2 4h区域回看500
     h1 = fetch(inst, "1H")
     m15 = fetch(inst, "15m")
     if not d1 or not h1:
@@ -190,10 +214,13 @@ def build_coin(name):
     signal = bool(adx_ok and atr_ok and dir1h_ok and level_ok
                   and srsi1d_ok and not_rev4h_ok and space_ok)
 
+    # ---- v2 技术面快照（Top5 页面用）----
+    v2 = evaluate_v2(d1, h4, h1)
+
     # SRSI 序列右对齐到对应 K 线末端（长度短于 K 线，页面按下标偏移对齐）
     return {
         "name": name, "inst": inst, "price": r5(price),
-        "d1": d1, "h4": h4 or [], "h1": h1,
+        "d1": d1, "h4": (h4 or [])[-BARS:], "h1": h1, "v2": v2,
         "srsi1d": [round(v, 1) for v in kv1[-BARS:]],
         "srsi1h": [round(v, 1) for v in kv1h[-BARS:]],
         "adx1h": round(adx1h, 1), "atr_pct": round(atr_ratio * 100, 2),
@@ -235,12 +262,11 @@ def main():
                 raise SystemExit("前 5 个币全部取数失败，疑似接口或字段异常，提前终止")
         time.sleep(0.05)
 
-    # 排序：信号优先 → 固定监控 → 有方向 → 空间大者在前
+    # 排序：新的 v2 分数优先，其次信号/固定监控。
     def key(c):
-        return (0 if c["signal"] else 1,
-                0 if c["name"] in FIXED else 1,
-                0 if c["d1d"] != 0 else 1,
-                -(c["space_pct"] if c["space_pct"] is not None else -999))
+        return (-c.get("v2", {}).get("score", 0),
+                0 if c["signal"] else 1,
+                0 if c["name"] in FIXED else 1)
     coins.sort(key=key)
 
     out = {
