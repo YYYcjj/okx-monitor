@@ -162,3 +162,5 @@ python strategy_engine.py --loop --interval 900
 - 分数=方向门50+1h同向20+离4h区≤2%15+1h确认15；只显示前5。旧七门的 ADX/SRSI 不参与。
 - `build_chart_data.py` 为4h区取500根4h（OKX API单页300根，已加after游标分页）；只保留最近90根用于画图体积。
 - 旧七门页备份在 `charts/charts_legacy.html`，不发布。新增 `v2_metrics.py`。
+
+- 新闻页顶部「数据查看器」入口已换成「技术面 Top5 →」；技术面页顶部保留「消息面雷达 →」。两页互通，不再从新闻页跳到旧数据查看器。
