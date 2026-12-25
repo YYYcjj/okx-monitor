@@ -60,7 +60,7 @@ canvas{display:block;width:100%;border-radius:4px}
 </head>
 <body>
 <div class="top">
-  <h1>TrendWatch 走势图</h1>
+  <h1>TrendWatch 技术面推荐 · 前5</h1>
   <span class="sub" id="gen">加载中…</span>
   <button id="flt" onclick="toggleAll()">只看满足条件</button>
   <a href="intel.html" style="margin-left:auto;color:#f0b90b;text-decoration:none;font-size:12px">📰 消息面雷达 →</a>
@@ -78,7 +78,7 @@ canvas{display:block;width:100%;border-radius:4px}
 <div class="fhint">
   数字 = 优先级（①最优先）：<b>排序先看「通过条件数」，多的靠前</b>；数量相同时再按优先级加权得分（①7分 ②6分 ③5分 ④4分 ⑤3分 ⑥2分 ⑦1分），仍相同则看目标空间<br>
   <b>⑤空间&gt;10% · ⑥ADX&gt;20 · ⑦ATR区间 为固定门</b>（必选，始终满足、不可取消）；<b>①-④</b> 是策略四条件，可点击加入筛选
-  <span class="hit">｜ 命中 <b id="hitv">-</b> / 共 <b id="totv">-</b></span>
+  <span class="hit">｜ 显示 <b id="hitv">-</b> / 符合条件 <b id="totv">-</b></span>
   <span class="lockmsg" id="lockmsg"></span>
 </div>
 
@@ -368,9 +368,10 @@ function paint() {
   app.querySelectorAll('canvas').forEach(clearCanvas);
   drawn.clear();
   app.innerHTML = '';
-  const list = visibleCoins();
+  const matched = visibleCoins();
+  const list = matched.slice(0, 5);   // 页面只显示排名前5的推荐
   document.getElementById('hitv').textContent = list.length;
-  document.getElementById('totv').textContent = BASE.length;
+  document.getElementById('totv').textContent = matched.length;
   if (!list.length) {
     app.innerHTML = `<div class="msg">当前没有符合条件的币。<br>（必选门后剩 ${BASE.length} 个；可取消 ①-④ 的筛选，或点「只看满足条件」一键全选）</div>`;
     return;
