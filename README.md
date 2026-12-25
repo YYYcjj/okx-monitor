@@ -141,3 +141,5 @@ python strategy_engine.py --loop --interval 900
 - gh-pages 发布时保留原 `index.html` 与 `charts.html`；其他两个也保留 `intel.*` 文件，避免互相覆盖
 - 页面在GitHub Pages读 `intel_data.json`；在本机 `127.0.0.1:8765/intel.html` 读动态 `/api/intel`
 - 关键词标注只是粗筛，不核验真伪；技术面提醒尚未接入
+- 新增“新闻候选榜”：按新鲜度、催化类别、标题极性、来源多样性打分；风险/黑客扣分；单来源或只有1条新闻不构成候选。分数只是新闻证据强度，不是收益预测。
+- 情绪指数越低，页面自动背景越偏防守；当前显示为“防守”。

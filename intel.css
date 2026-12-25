@@ -132,3 +132,19 @@ body.intel-body a.btn { text-decoration: none; }
   .cal-extra { display: none; }
   .intel-top .btn.ghost { display: none; }
 }
+
+/* 自动新闻候选榜 */
+.fng-regime { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); color: #c5d5e8; font-size: 11.5px; line-height: 1.55; }
+.candidates-card { margin-top: 13px; }
+.candidate-legend { text-align: right; font-size: 10.5px; }
+.candidate-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+.candidate { position: relative; text-align: left; border: 1px solid var(--border); background: #0a1420; border-radius: 10px; padding: 11px 12px 10px; color: var(--text); cursor: pointer; min-width: 0; }
+.candidate:hover { border-color: #47637e; background: #0d1a28; }
+.candidate .cand-rank { font: 10px var(--mono); color: var(--faint); }
+.candidate .cand-sym { font: 18px var(--mono); font-weight: 750; color: #e9f3ff; letter-spacing: .02em; margin-top: 3px; }
+.candidate .cand-score { position: absolute; right: 11px; top: 11px; font: 17px var(--mono); color: var(--accent); }
+.candidate .cand-meta { color: var(--faint); font-size: 10px; margin-top: 4px; }
+.candidate .cand-reason { display: block; margin-top: 8px; color: #b8c8d9; font-size: 10.5px; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.candidate .cand-tag { display: inline-block; margin-top: 8px; font-size: 9.5px; color: #9bc2d9; }
+@media (max-width: 1100px) { .candidate-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 620px) { .candidate-grid { grid-template-columns: 1fr 1fr; } .candidate-legend { display:none; } }

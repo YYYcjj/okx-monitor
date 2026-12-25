@@ -8,6 +8,9 @@
     risk: '黑客/风险', project: '项目/升级', market: '市场价格'
   };
   const BIAS_LABEL = { positive: '偏多', negative: '偏空', neutral: '中性' };
+  const CAT_WEIGHT = { etf: 0.9, macro: 0.5, regulation: 0.4, exchange: 0.3, risk: -1.0, project: 0.5, market: 0.1 };
+  const BIAS_WEIGHT = { positive: 0.25, negative: -0.25, neutral: 0 };
+  const CANDIDATE_LIMIT = 5;
   const STANCE_LABEL = { defense: '防守', neutral: '中性', attack: '进攻' };
   const FILTERS = [
     ['all', '全部'], ['hot', '重要'], ['macro', '宏观'], ['etf', 'ETF'],
@@ -68,6 +71,52 @@
     return { color: '#f88792', text: '极度贪婪' };
   }
 
+  function candidateScore(it, now) {
+    const hours = Math.max(0, now - it.time) / 3600;
+    const recency = Math.max(0.35, 1 - Math.min(1, hours / 48) * 0.65);
+    const cat = (it.cats || []).reduce((sum, c) => sum + (CAT_WEIGHT[c] || 0), 0);
+    return recency * (0.4 + cat + (BIAS_WEIGHT[it.bias] || 0));
+  }
+
+  function renderCandidates() {
+    const el = $('candidateBoard');
+    const items = (data.news && data.news.items) || [];
+    const now = data.generatedAt || Math.floor(Date.now() / 1000);
+    const map = new Map();
+    for (const it of items) {
+      const s = candidateScore(it, now);
+      for (const sym of it.tickers || []) {
+        let c = map.get(sym);
+        if (!c) { c = { sym, score: 0, articles: [], sources: new Set(), pos: 0, neg: 0 }; map.set(sym, c); }
+        c.score += s;
+        c.articles.push({ it, s });
+        c.sources.add(it.source || '');
+        if (it.bias === 'positive') c.pos += 1;
+        if (it.bias === 'negative') c.neg += 1;
+      }
+    }
+    let rows = [];
+    for (const c of map.values()) {
+      if (c.articles.length < 2) continue;
+      c.score *= 0.75 + 0.3 * Math.log(1 + c.sources.size);
+      c.articles.sort((a, b) => b.s - a.s || b.it.time - a.it.time);
+      rows.push(c);
+    }
+    rows.sort((a, b) => b.score - a.score);
+    rows = rows.slice(0, CANDIDATE_LIMIT);
+    if (!rows.length) { el.innerHTML = '<div class="intel-empty">新闻里没有可识别的多源候选。</div>'; return; }
+    el.innerHTML = rows.map((c, i) =>
+      '<button type="button" class="candidate" data-candidate="' + esc(c.sym) + '">' +
+      '<span class="cand-rank">#' + String(i + 1).padStart(2, '0') + '</span>' +
+      '<span class="cand-score">' + c.score.toFixed(1) + '</span>' +
+      '<div class="cand-sym">' + esc(c.sym) + '</div>' +
+      '<div class="cand-meta">' + c.sources.size + ' 个来源 · ' + c.articles.length + ' 条新闻</div>' +
+      '<span class="cand-reason">' + esc(c.articles[0].it.title || '') + '</span>' +
+      '<span class="cand-tag">点击查看相关新闻 →</span>' +
+      '</button>'
+    ).join('');
+  }
+
   function renderFearGreed() {
     const f = data && data.fearGreed;
     const val = $('fngValue'), cls = $('fngClass'), bars = $('fngBars');
@@ -75,6 +124,7 @@
       val.textContent = '—';
       val.style.color = '#7f8da2';
       cls.textContent = '情绪指数暂不可用';
+      $('fngRegime').textContent = '自动背景：等待情绪数据。';
       cls.style.color = '#8b9bb0';
       bars.innerHTML = '';
       $('fngPrev').textContent = '昨日 —';
@@ -82,6 +132,12 @@
     }
     const v = Number(f.now.value);
     const tone = toneForFng(v);
+    const regime = $('fngRegime');
+    if (v <= 24) regime.textContent = '自动背景：防守。极端恐惧，等结构确认，不追空也不盲目抄底。';
+    else if (v <= 44) regime.textContent = '自动背景：偏防守。情绪仍弱，控制仓位。';
+    else if (v <= 55) regime.textContent = '自动背景：中性。等待方向确认。';
+    else if (v <= 74) regime.textContent = '自动背景：偏进攻。情绪回暖，但仍需价格确认。';
+    else regime.textContent = '自动背景：过热。不要追高，防回撤。';
     val.textContent = String(v);
     val.style.color = tone.color;
     cls.textContent = tone.text;
@@ -186,6 +242,7 @@
   function renderAll() {
     renderFearGreed();
     renderSummary();
+    renderCandidates();
     renderNews();
     renderCalendar();
   }
@@ -274,6 +331,16 @@
       activeFilter = 'all';
       document.querySelectorAll('.intel-filter').forEach((x) => x.classList.toggle('active', x.dataset.filter === 'all'));
       renderNews();
+    });
+    $('candidateBoard').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-candidate]');
+      if (!b) return;
+      query = b.dataset.candidate;
+      $('newsSearch').value = query;
+      activeFilter = 'all';
+      document.querySelectorAll('.intel-filter').forEach((x) => x.classList.toggle('active', x.dataset.filter === 'all'));
+      renderNews();
+      $('newsList').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && lastFetch && Date.now() - lastFetch >= REFRESH_MS && !loading) fetchIntel(false);
