@@ -130,3 +130,14 @@ python strategy_engine.py --loop --interval 900
 ## 通知渠道
 
 - **PushPlus**: [pushplus.plus](https://www.pushplus.plus) — 微信扫码，免费200条/天
+
+
+## 消息面雷达（2026-12-25 新增）
+
+- 页面：<https://yyycjj.github.io/okx-monitor/intel.html>
+- 代码：`intel.html` / `intel.js` / `intel.css` / `intel-base.css`
+- 数据：`build_news_data.py` → `intel_data.json`（7个RSS源 + Alternative.me FNG + Forex Factory本周日历）
+- 更新：已接入 `trend-watch.yml` 的 charts job；每次TrendWatch跑完会重新构建并发布到 gh-pages
+- gh-pages 发布时保留原 `index.html` 与 `charts.html`；其他两个也保留 `intel.*` 文件，避免互相覆盖
+- 页面在GitHub Pages读 `intel_data.json`；在本机 `127.0.0.1:8765/intel.html` 读动态 `/api/intel`
+- 关键词标注只是粗筛，不核验真伪；技术面提醒尚未接入

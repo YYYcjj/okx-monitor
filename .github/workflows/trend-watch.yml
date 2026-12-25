@@ -73,6 +73,9 @@ jobs:
       - name: Build chart data
         run: python build_chart_data.py
 
+      - name: Build news radar data
+        run: python build_news_data.py
+
       - name: Publish to gh-pages
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -93,6 +96,7 @@ jobs:
 
           cp charts/charts.html /tmp/pub/charts.html
           cp charts_data.json /tmp/pub/charts_data.json
+          cp intel.html intel.js intel.css intel-base.css intel_data.json /tmp/pub/
           du -h /tmp/pub/*
 
           cd /tmp/pub

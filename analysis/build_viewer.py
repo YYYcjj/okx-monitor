@@ -202,6 +202,7 @@ tr.win-4h{{background:#f0fff0}}
 </style>
 </head>
 <body>
+<p style="text-align:right;margin:-20px 0 10px"><a href="intel.html" style="color:#3498db;text-decoration:none">📰 消息面雷达 →</a></p>
 <h1>📊 OKX 数据查看器</h1>
 <p class="sub" id="sub">扫描数据 · 回测结果</p>
 

@@ -142,7 +142,7 @@ jobs:
 
           # 先把 gh-pages 上已有的走势图文件带回来，避免本次发布把它们删掉
           git fetch --depth=1 origin gh-pages || true
-          for f in charts.html charts_data.json; do
+          for f in charts.html charts_data.json intel.html intel.js intel.css intel-base.css intel_data.json; do
             if git show "origin/gh-pages:$f" > "/tmp/pub/$f" 2>/dev/null; then
               echo "kept $f ($(wc -c < /tmp/pub/$f) bytes)"
             else
