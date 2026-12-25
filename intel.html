@@ -27,7 +27,7 @@
       <div>
         <div class="intel-eyebrow">CRYPTO NEWS INTELLIGENCE</div>
         <h1>先看消息面，再等价格确认。</h1>
-        <p>近48小时新闻、加密情绪、宏观日历和币种催化剂。自动抓取 + 关键词标记；当前版本只做消息面，技术面提醒下一步接入。</p>
+        <p>每日给3个新闻面推荐及理由，配大环境情绪和历史日历。新闻明细不再展开；技术面提醒下一步接入。</p>
       </div>
       <div class="intel-hero-badge">
         <span>自动抓取</span>
@@ -36,6 +36,18 @@
     </section>
 
     <div id="intelNotice" class="intel-notice" role="status" hidden></div>
+
+    <section class="intel-card candidates-card" aria-labelledby="candidatesTitle">
+      <div class="intel-section-head">
+        <div>
+          <div class="intel-card-label">DAILY PICKS</div>
+          <h2 id="candidatesTitle">今日推荐 <span class="intel-section-count">3个新闻面候选</span></h2>
+        </div>
+        <div class="intel-muted candidate-legend">新鲜度 × 催化类别 × 标题极性 × 来源多样性</div>
+      </div>
+      <div class="candidate-grid" id="candidateBoard"><div class="intel-empty">等待新闻数据…</div></div>
+      <p class="intel-hint">每条推荐给出两条新闻依据。分数只代表“新闻证据强度”，不预测收益率，也不是买卖信号；权重是经验值，尚未做历史回测。</p>
+    </section>
 
     <section class="intel-topgrid" aria-label="消息面总览">
       <article class="intel-card fng-card">
@@ -84,18 +96,6 @@
       </article>
     </section>
 
-    <section class="intel-card candidates-card" aria-labelledby="candidatesTitle">
-      <div class="intel-section-head">
-        <div>
-          <div class="intel-card-label">NEWS SCORE</div>
-          <h2 id="candidatesTitle">新闻候选榜 <span class="intel-section-count">自动粗筛</span></h2>
-        </div>
-        <div class="intel-muted candidate-legend">新鲜度 × 催化类别 × 标题极性 × 来源多样性</div>
-      </div>
-      <div class="candidate-grid" id="candidateBoard"><div class="intel-empty">等待新闻数据…</div></div>
-      <p class="intel-hint">分数只代表“新闻证据强度”，不预测收益率，也不是买卖信号。加分来自 ETF/宏观/监管/项目等标题，风险与黑客类会减分；来源多样性避免单一站点刷屏。权重是经验值，尚未做历史回测。</p>
-    </section>
-
     <section class="intel-card cal-card" aria-labelledby="calTitle">
       <div class="intel-section-head">
         <div>
@@ -108,7 +108,7 @@
       <div class="intel-card-foot"><span>Forex Factory · 本周</span><span>时间已转换为本地时区</span></div>
     </section>
 
-    <section class="intel-card news-card" aria-labelledby="newsTitle">
+    <section class="intel-card news-card" aria-labelledby="newsTitle" hidden>
       <div class="intel-section-head">
         <div>
           <div class="intel-card-label">LATEST HEADLINES</div>

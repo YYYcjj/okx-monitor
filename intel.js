@@ -10,7 +10,7 @@
   const BIAS_LABEL = { positive: '偏多', negative: '偏空', neutral: '中性' };
   const CAT_WEIGHT = { etf: 0.9, macro: 0.5, regulation: 0.4, exchange: 0.3, risk: -1.0, project: 0.5, market: 0.1 };
   const BIAS_WEIGHT = { positive: 0.25, negative: -0.25, neutral: 0 };
-  const CANDIDATE_LIMIT = 5;
+  const CANDIDATE_LIMIT = 3;
   const STANCE_LABEL = { defense: '防守', neutral: '中性', attack: '进攻' };
   const FILTERS = [
     ['all', '全部'], ['hot', '重要'], ['macro', '宏观'], ['etf', 'ETF'],
@@ -105,16 +105,16 @@
     rows.sort((a, b) => b.score - a.score);
     rows = rows.slice(0, CANDIDATE_LIMIT);
     if (!rows.length) { el.innerHTML = '<div class="intel-empty">新闻里没有可识别的多源候选。</div>'; return; }
-    el.innerHTML = rows.map((c, i) =>
-      '<button type="button" class="candidate" data-candidate="' + esc(c.sym) + '">' +
-      '<span class="cand-rank">#' + String(i + 1).padStart(2, '0') + '</span>' +
-      '<span class="cand-score">' + c.score.toFixed(1) + '</span>' +
-      '<div class="cand-sym">' + esc(c.sym) + '</div>' +
-      '<div class="cand-meta">' + c.sources.size + ' 个来源 · ' + c.articles.length + ' 条新闻</div>' +
-      '<span class="cand-reason">' + esc(c.articles[0].it.title || '') + '</span>' +
-      '<span class="cand-tag">点击查看相关新闻 →</span>' +
-      '</button>'
-    ).join('');
+    el.innerHTML = rows.map((c, i) => {
+      const reasons = c.articles.slice(0, 2).map((a) => '<div>· ' + esc(a.it.title || '') + '</div>').join('');
+      return '<article class="candidate">' +
+        '<span class="cand-rank">#' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<span class="cand-score">' + c.score.toFixed(1) + '</span>' +
+        '<div class="cand-sym">' + esc(c.sym) + '</div>' +
+        '<div class="cand-meta">' + c.sources.size + ' 个来源 · ' + c.articles.length + ' 条新闻</div>' +
+        '<span class="cand-reasons">' + reasons + '</span>' +
+        '</article>';
+    }).join('');
   }
 
   function renderFearGreed() {
@@ -160,7 +160,7 @@
     $('neuCount').textContent = s.bias ? s.bias.neutral : '—';
     const tickers = s.tickers || [];
     $('topTickers').innerHTML = tickers.map(([sym, n]) =>
-      '<button type="button" class="ticker-chip" data-ticker="' + esc(sym) + '">' + esc(sym) + '<b>' + esc(n) + '</b></button>'
+      '<span class="ticker-chip">' + esc(sym) + '<b>' + esc(n) + '</b></span>'
     ).join('') || '<span class="intel-muted">暂无可识别币种</span>';
     $('sourceList').textContent = (s.sources || []).map(([src, n]) => src + ' ' + n).join(' · ') || '暂无来源';
     $('sourceSummary').textContent = (s.sourceCount || (s.sources || []).length) + ' 个新闻源 · 48小时';
@@ -323,25 +323,6 @@
   function initInteractions() {
     $('btnRefresh').addEventListener('click', () => fetchIntel(true));
     $('newsSearch').addEventListener('input', (e) => { query = e.target.value; renderNews(); });
-    $('topTickers').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-ticker]');
-      if (!b) return;
-      query = b.dataset.ticker;
-      $('newsSearch').value = query;
-      activeFilter = 'all';
-      document.querySelectorAll('.intel-filter').forEach((x) => x.classList.toggle('active', x.dataset.filter === 'all'));
-      renderNews();
-    });
-    $('candidateBoard').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-candidate]');
-      if (!b) return;
-      query = b.dataset.candidate;
-      $('newsSearch').value = query;
-      activeFilter = 'all';
-      document.querySelectorAll('.intel-filter').forEach((x) => x.classList.toggle('active', x.dataset.filter === 'all'));
-      renderNews();
-      $('newsList').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && lastFetch && Date.now() - lastFetch >= REFRESH_MS && !loading) fetchIntel(false);
     });
