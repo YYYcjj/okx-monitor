@@ -97,7 +97,7 @@
     }
     let rows = [];
     for (const c of map.values()) {
-      if (c.articles.length < 2) continue;
+      if (c.articles.length < 3 || c.sources.size < 2) continue;
       c.score *= 0.75 + 0.3 * Math.log(1 + c.sources.size);
       c.articles.sort((a, b) => b.s - a.s || b.it.time - a.it.time);
       rows.push(c);
