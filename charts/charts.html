@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>v2 技术面 · Top5</title>
+<title>v2 技术面 · Top3</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#070b11;--panel:#0c131d;--border:#1a293b;--text:#e4ecf6;--muted:#8fa2b9;--faint:#5d6f86;--accent:#f5b93f;--up:#2ebd85;--down:#f6465d;--mono:"SF Mono",monospace}
@@ -12,21 +12,21 @@ body{background:radial-gradient(1000px 400px at 50% -200px,rgba(45,212,191,.10),
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid var(--border);background:rgba(9,14,22,.94);position:sticky;top:0;z-index:3}
 .brand{font-weight:800;font-size:17px;letter-spacing:.01em}.brand small{display:block;color:var(--faint);font-size:9px;letter-spacing:.15em;font-weight:600}
 .spacer{flex:1}.sub{color:var(--faint);font-size:11px}.btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:1px solid #2a3c54;border-radius:8px;color:#c0d0e3;text-decoration:none;background:#0f1724;font-size:11px;cursor:pointer}.btn:hover{color:#fff;border-color:#45617f}.btn.primary{background:linear-gradient(180deg,#f8c75a,#e8a826);border-color:transparent;color:#1b1303;font-weight:750}
-.wrap{width:min(1240px,calc(100% - 36px));margin:0 auto;padding-top:26px}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:20px}.eyebrow{font-size:10px;letter-spacing:.16em;color:var(--accent);font-weight:750}.hero h1{font-size:clamp(25px,3.2vw,42px);font-weight:800;letter-spacing:-.025em;margin:8px 0 8px;background:linear-gradient(120deg,#f6fbff 15%,#9dc9e7 54%,#f5c65b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:12.5px;line-height:1.8;max-width:800px}.hero-side{min-width:180px;border:1px solid var(--border);background:#0b121b;border-radius:11px;padding:11px 14px}.hero-side span{display:block;color:var(--faint);font-size:10px;margin-bottom:4px}.hero-side strong{font-size:11px;color:#dce9f8;line-height:1.65}
+.wrap{width:min(1120px,calc(100% - 36px));margin:0 auto;padding-top:18px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:14px}.eyebrow{font-size:10px;letter-spacing:.16em;color:var(--accent);font-weight:750}.hero h1{font-size:clamp(25px,3vw,37px);font-weight:800;letter-spacing:-.025em;margin:8px 0 8px;background:linear-gradient(120deg,#f6fbff 15%,#9dc9e7 54%,#f5c65b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:12.5px;line-height:1.8;max-width:800px}.hero-side{min-width:180px;border:1px solid var(--border);background:#0b121b;border-radius:11px;padding:11px 14px}.hero-side span{display:block;color:var(--faint);font-size:10px;margin-bottom:4px}.hero-side strong{font-size:11px;color:#dce9f8;line-height:1.65}
 .rule{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.rule span{border:1px solid var(--border);background:#0b1320;border-radius:999px;padding:4px 10px;color:var(--muted);font-size:10.5px}.rule b{color:var(--accent);font-weight:700}
 .status{margin-bottom:13px;border:1px solid #5e471b;background:rgba(245,185,63,.07);color:#f4d58f;border-radius:8px;padding:9px 13px;font-size:12px}.status.err{border-color:#6b2630;background:rgba(246,70,93,.08);color:#ffb1bb}
-.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.card{position:relative;min-width:0;background:linear-gradient(180deg,rgba(15,24,37,.96),rgba(9,15,24,.96));border:1px solid var(--border);border-radius:12px;padding:13px 13px 12px}.card.signal{border-color:#624d1d;box-shadow:0 0 0 1px rgba(245,185,63,.14),0 14px 35px rgba(0,0,0,.14)}
-.rank{font:10px var(--mono);color:var(--faint)}.score{position:absolute;right:12px;top:12px;font:18px var(--mono);color:var(--accent);font-weight:750}.name{font:750 20px var(--mono);letter-spacing:-.02em;margin-top:4px}.price{font:10.5px var(--mono);color:var(--faint);margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{position:relative;min-width:0;background:linear-gradient(180deg,rgba(15,24,37,.96),rgba(9,15,24,.96));border:1px solid var(--border);border-radius:12px;padding:16px 18px 14px}.card.signal{border-color:#624d1d;box-shadow:0 0 0 1px rgba(245,185,63,.14),0 14px 35px rgba(0,0,0,.14)}
+.rank{font:10px var(--mono);color:var(--faint)}.score{position:absolute;right:12px;top:12px;font:18px var(--mono);color:var(--accent);font-weight:750}.name{font:750 23px var(--mono);letter-spacing:-.02em;margin-top:4px}.price{font:10.5px var(--mono);color:var(--faint);margin-top:2px}
 .tag{display:inline-block;border-radius:5px;padding:2px 6px;font-size:10px;margin-top:9px;border:1px solid var(--border)}.tag.long{color:#7ddbae;border-color:#225b43;background:rgba(46,189,133,.08)}.tag.short{color:#ff9eaa;border-color:#6b2b34;background:rgba(246,70,93,.08)}.tag.wait{color:#d8bf7c;border-color:#5e471b;background:rgba(245,185,63,.07)}.tag.off{color:#8fa2b9}.stage{font-size:11.5px;color:#dbe8f8;margin-top:6px;min-height:18px}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:4px;font-size:10.5px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(26,41,59,.8)}.kv span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kv b{font-weight:600;color:#e1ecf8;font-family:var(--mono);font-size:10px;white-space:nowrap}.ok{color:#42c99c!important}.bad{color:#f47987!important}.dim{color:#7f8fa3!important}.zone{margin-top:10px;padding:8px 9px;border-radius:7px;background:#080f19;border:1px solid #162536;color:#a9bdd2;font-size:10.5px;line-height:1.65}.zone b{color:#e8f2ff;font-family:var(--mono)}
 .foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:16px;color:var(--faint);font-size:10.5px;line-height:1.7}.explain{margin-top:15px;border:1px solid var(--border);background:#09111b;border-radius:10px;padding:13px 15px;color:var(--muted);font-size:11.5px;line-height:1.8}.explain b{color:#dceafa}.empty{padding:50px 20px;text-align:center;color:var(--faint);border:1px dashed #263548;border-radius:10px}
-@media(max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.top{padding:12px 14px}.hero{display:block}.hero-side{margin-top:13px}.grid{grid-template-columns:1fr 1fr}}@media(max-width:480px){.grid{grid-template-columns:1fr}}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}}@media(max-width:640px){.top{padding:12px 14px}.hero{display:block}.hero-side{margin-top:13px}.grid{grid-template-columns:1fr 1fr}}@media(max-width:480px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="brand">v2 技术面 · Top5<small>MTF REPLAY / DAILY SCAN</small></div>
+  <div class="brand">v2 技术面 · Top3<small>MTF REPLAY / DAILY SCAN</small></div>
   <div class="spacer"></div>
   <span class="sub" id="gen">加载中…</span>
   <a class="btn" href="intel.html">消息面雷达 →</a>
@@ -34,7 +34,7 @@ body{background:radial-gradient(1000px 400px at 50% -200px,rgba(45,212,191,.10),
 </div>
 <div class="wrap">
   <section class="hero">
-    <div><div class="eyebrow">V2 TECHNICAL SNAPSHOT</div><h1>只留新的技术面，只给前5。</h1>
+    <div><div class="eyebrow">V2 TECHNICAL SNAPSHOT</div><h1>只留新的技术面，只给前3。</h1>
       <p>指标换成 v2 的方向、位置和时机：1d HH/HL + 收盘&gt;MA50、4h HH/HL、4h多摆动区、1h回踩/确认。旧七门的 ADX、SRSI、ATR门不再参与这张榜单。</p></div>
     <div class="hero-side"><span>扫描范围</span><strong id="scanmeta">—</strong></div>
   </section>
@@ -43,12 +43,12 @@ body{background:radial-gradient(1000px 400px at 50% -200px,rgba(45,212,191,.10),
     <span><b>位置</b> 4h多swing区 · 500根4h</span>
     <span><b>时机</b> 1h回踩+确认</span>
     <span><b>风控</b> 2×ATR14(1h) 止损 / 1h结构−1ATR离场</span>
-    <span><b>只显示</b> 前5</span>
+    <span><b>只显示</b> 前3</span>
   </div>
   <div class="status" id="status" hidden></div>
   <div class="grid" id="app"><div class="empty">读取 charts_data.json…</div></div>
   <div class="explain"><b>分数怎么来：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。满分100。它只是“v2准备程度”的排序分，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</div>
-  <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 只展示v2技术面前5 · 消息面↔技术面互相跳转</span></div>
+  <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 只展示v2技术面前3 · 消息面↔技术面互相跳转</span></div>
 </div>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -65,18 +65,18 @@ const nm=s=>s==1?'多':s==-1?'空':'—';
 function stateClass(st){if(st==='已确认')return 'signal'; if(st==='方向未通过'||st==='数据不足')return 'off'; return 'wait';}
 function render(d){
   const coins=(d.coins||[]).filter(c=>c.v2).slice().sort((a,b)=>(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
-  const top=coins.slice(0,5);
+  const top=coins.slice(0,3);
   $('scanmeta').textContent=`${d.coins.length} 个币 · ${d.generated_at||'—'} · v2`;
   $('gen').textContent='数据生成 '+(d.generated_at||'—')+' · 刷新页面取最新';
-  $('coverage').textContent=`候选池 ${coins.length} 个 · 方向门通过 ${coins.filter(c=>c.v2.dir).length} · 当前完整信号 ${coins.filter(c=>c.v2.signal).length} · 只显示前5`;
+  $('coverage').textContent=`候选池 ${coins.length} 个 · 方向门通过 ${coins.filter(c=>c.v2.dir).length} · 当前完整信号 ${coins.filter(c=>c.v2.signal).length} · 只显示前3`;
   if(!top.length){$('app').innerHTML='<div class="empty">还没有v2字段，等下一次数据生成。</div>';return;}
   $('app').innerHTML=top.map((c,i)=>{
     const v=c.v2,dir=v.dir;
     const pass=(num)=>dir&&num===dir?'ok':'bad';
     const zone=v.zone?`<b>${fmtP(v.zone.lo)} – ${fmtP(v.zone.hi)}</b> · ${v.zone.n}端 · 距 <b>${v.zoneGapPct==null?'—':v.zoneGapPct+'%'}</b>${v.zoneIn?' · 区内':''}`:'尚无有效4h区';
     const ru=replayUrl(c.name);
-    const nameHtml=ru?`<a class="name name-link" href="${esc(ru)}" target="_blank" rel="noopener">${esc(c.name)} × 回放模拟 ↗</a>`:`<div class="name">${esc(c.name)}</div>`;
-    const replayHtml=ru?`<a class="replaylink" href="${esc(ru)}" target="_blank" rel="noopener">在 MTF REPLAY 直接模拟 →</a>`:`<span class="dim">本地回放未收录</span>`;
+    const nameHtml=ru?`<a class="name name-link" href="${esc(ru)}" target="_blank" rel="noopener">${esc(c.name)}</a>`:`<div class="name">${esc(c.name)}</div>`;
+    const replayHtml=ru?`<a class="replaylink" href="${esc(ru)}" target="_blank" rel="noopener">回放模拟 →</a>`:`<span class="dim">本地回放未收录</span>`;
     return `<article class="card ${v.signal?'signal':''}"><span class="rank">#${String(i+1).padStart(2,'0')}</span><span class="score">${v.score}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div><div class="replayline">${replayHtml}</div></article>`;
   }).join('');
 }
@@ -94,6 +94,6 @@ function render(d){
 </html>
 <style>
 .name-link{color:#e4ecf6;text-decoration:none;display:block}.name-link:hover{color:var(--accent)}
-.replayline{margin-top:10px;padding-top:8px;border-top:1px solid rgba(26,41,59,.8);font-size:10.5px}
-.replayline a{color:#8fd8e5;text-decoration:none}.replayline a:hover{color:#ffe39a}.replayline .dim{color:var(--faint)}
+.replayline{margin-top:9px;padding-top:8px;border-top:1px solid rgba(26,41,59,.8);font-size:10px;display:flex;align-items:center;min-height:24px}
+.replayline a{display:inline-block;color:#8fd8e5;text-decoration:none;font-size:9.5px;padding:2px 7px;border:1px solid #214c54;border-radius:5px;line-height:1.45}.replayline a:hover{color:#ffe39a;border-color:#6b531f}.replayline .dim{color:var(--faint);font-size:9.5px}
 </style>
