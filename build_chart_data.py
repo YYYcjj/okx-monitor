@@ -20,7 +20,7 @@ TrendWatch 走势图数据生成（2026-09-22 更新为**统一策略**口径）
   - 日线 swing 高/低点（价位 + 时间）
   - 七道门的逐门通过情况 + 方向 / 目标位 / 空间
 
-币种范围：固定监控 7 币 + 当日已推送 + 成交额前 100（去重，固定币在前）。
+币种范围：OKX USDT 永续加密币，24h USDT 成交额前 50（剔除代币化股票/商品/法币）。
 """
 
 import json
@@ -44,7 +44,7 @@ from v2_metrics import evaluate_v2
 
 
 FIXED = ["ORDI", "PUMP", "HUMA", "WLD", "APR", "BTC", "APT"]   # 固定监控币
-SCAN_TOP = 100          # 成交额前 N
+SCAN_TOP = 50           # 热门币种：24h USDT 成交额前 N（仅 instCategory=1 加密币）
 BARS = 90               # 每个周期取多少根（够指标预热 + 看图）
 EXCL = ("BRL", "EUR", "TRY", "DAI", "USDC", "RUB")
 LIM = {"1D": BARS, "4H": BARS, "1H": BARS, "15m": BARS}
@@ -121,28 +121,48 @@ def today_pushed():
 
 
 def pick_coins():
-    """固定监控 + 当日已推送 + 成交额前 SCAN_TOP（去重，固定币在前）。"""
-    names, order = set(FIXED), list(FIXED)
+    """热门币种前 SCAN_TOP：OKX USDT 永续加密币，按 24h USDT 成交额排序。
 
-    for key in today_pushed():
-        nm = key.split("|")[0]
-        if nm and nm not in names:
-            names.add(nm); order.append(nm)
-
+    严格不加入固定监控/当日已推送的场外币；只从这 N 个里面选。
+    instCategory=1 是加密币；3=代币化股票，4=大宗商品，排除。
+    成交额 = volCcy24h（币本位成交量） * last（USDT 价）。
+    """
     try:
         r = requests.get(f"{OKX}/api/v5/market/tickers",
-                         params={"instType": "SWAP"}, timeout=15)
-        items = [(t["instId"], float(t.get("volCcy24h", 0))) for t in r.json()["data"]
-                 if "USDT" in t["instId"] and not any(x in t["instId"] for x in EXCL)]
+                         params={"instType": "SWAP"}, timeout=20)
+        tickers = r.json().get("data") or []
+        if not tickers:
+            raise RuntimeError("tickers empty")
+        ir = None
+        for _ in range(3):
+            try:
+                ir = requests.get(f"{OKX}/api/v5/public/instruments",
+                                  params={"instType": "SWAP"}, timeout=20)
+                if ir.json().get("data"):
+                    break
+            except Exception as e:
+                print("instruments retry:", type(e).__name__, e)
+                time.sleep(1)
+        cat = {x["instId"]: str(x.get("instCategory", "")) for x in (ir.json().get("data") or [])} if ir else {}
+        if not cat:
+            raise RuntimeError("instruments empty; refuse to guess crypto vs tokenized stock")
+        items = []
+        for t in tickers:
+            iid = t.get("instId", "")
+            if not iid.endswith("-USDT-SWAP") or cat.get(iid) != "1" or any(x in iid for x in EXCL):
+                continue
+            try:
+                q = float(t.get("volCcy24h", 0)) * float(t.get("last", 0))
+            except Exception:
+                q = 0.0
+            items.append((iid, q))
         items.sort(key=lambda x: -x[1])
-        for inst, _ in items[:SCAN_TOP]:
-            nm = inst.replace("-USDT-SWAP", "")
-            if nm not in names:
-                names.add(nm); order.append(nm)
+        order = [inst.replace("-USDT-SWAP", "") for inst, _ in items[:SCAN_TOP]]
+        print("hot top", SCAN_TOP, "by 24h USDT turnover:", ", ".join(order[:12]), "...", flush=True)
+        return order
     except Exception as e:
-        print("tickers failed:", e)
-
-    return order
+        print("pick_coins failed:", type(e).__name__, e)
+        raise
 
 
 def build_coin(name):
@@ -273,6 +293,7 @@ def main():
         "generated_at": datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M CST"),
         "pushed_today": pushed,
         "fixed": FIXED,
+        "universe": {"label": "OKX USDT永续加密币 · 24h USDT成交额热门前50", "scan_top": SCAN_TOP, "category": "instCategory=1", "manually_added": False},
         "params": {"ADX": ADX_THRESHOLD,
                    "ATR": [ATR_MIN_RATIO * 100, ATR_MAX_RATIO * 100],
                    "SRSI": [SRSI_LOW, SRSI_HIGH],          # ④ 反向极值判据（图上 20/80 虚线也是它）

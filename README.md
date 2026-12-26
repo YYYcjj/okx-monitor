@@ -206,3 +206,9 @@ python strategy_engine.py --loop --interval 900
 - 根 `index.html` 直接使用消息面页面，不再是入口选择页。
 - 消息面顶部只保留：刷新、技术面 Top3 →；不再有「总览」。
 - 技术面页顶部只保留一个「消息面雷达 →」链接到首页。
+
+
+### 2026-12-26 21:45：技术面只看热门币种前50
+
+- `build_chart_data.py` 的 `SCAN_TOP` 改为50。严格取 OKX USDT永续加密币（`instCategory=1`）按24h USDT成交额(volCcy24h×last)排序的前50；剔除代币化股票/商品/法币，不再自动加入固定监控/当日已推送的场外币。
+- `charts_data.json` 加 `universe` 元数据；页面扫描范围显示「热门Top50 · N个通过」，说明里写明口径。

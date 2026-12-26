@@ -42,7 +42,7 @@ html.embed .top{display:none}html.embed .wrap{padding-top:8px}
   <div class="scanline"><strong>扫描范围</strong> <span id="scanmeta">—</span></div>
   <div class="status" id="status" hidden></div>
   <div class="grid" id="app"><div class="empty">读取 charts_data.json…</div></div>
-  <details class="explain"><summary>评分与状态说明</summary><b>分数怎么来：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。满分100。它只是“v2准备程度”的排序分，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
+  <details class="explain"><summary>评分与状态说明</summary><b>币种范围：</b>OKX USDT永续加密币，按24h USDT成交额排序，只取热门前50；不再加入固定监控或当日推送的场外币，剔除代币化股票/商品/法币。<br><b>分数怎么来：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。满分100。它只是“v2准备程度”的排序分，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
   <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 只展示v2技术面前3 · 消息面↔技术面互相跳转</span></div>
 </div>
 <script>
@@ -73,7 +73,7 @@ function newsLine(name){
 function render(d){
   const coins=(d.coins||[]).filter(c=>c.v2).slice().sort((a,b)=>(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
   const top=coins.slice(0,3);
-  $('scanmeta').textContent=`${d.coins.length} 个币 · ${d.generated_at||'—'} · v2`;
+  $('scanmeta').textContent=`热门Top50 · ${d.coins.length} 个通过 · ${d.generated_at||'—'} · v2`;
   $('gen').textContent='数据生成 '+(d.generated_at||'—')+' · 刷新页面取最新';
   $('coverage').textContent=`候选池 ${coins.length} 个 · 方向门通过 ${coins.filter(c=>c.v2.dir).length} · 当前完整信号 ${coins.filter(c=>c.v2.signal).length} · 只显示前3`;
   if(!top.length){$('app').innerHTML='<div class="empty">还没有v2字段，等下一次数据生成。</div>';return;}
