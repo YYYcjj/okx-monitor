@@ -52,6 +52,14 @@ body{background:radial-gradient(1000px 400px at 50% -200px,rgba(45,212,191,.10),
 </div>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const REPLAY_SYMBOLS = new Set(["BTCUSDT","ETHUSDT","SOLUSDT","ZECUSDT","BTWUSDT","XRPUSDT","HYPEUSDT","ATUSDT","EDENUSDT","COREUSDT","UUSDT","DOGEUSDT","NEARUSDT","SHELLUSDT","TRXUSDT","PEPEUSDT","ENAUSDT","MEUSDT","ALGOUSDT","STRKUSDT","UNIUSDT","XLMUSDT","LINKUSDT","SYNUSDT","WOOUSDT","LTCUSDT","RWUSDUSDT","BARDUSDT","SUIUSDT","XPLUSDT","ADAUSDT","MONUSDT","AAVEUSDT","BABYUSDT","TAOUSDT","PORTALUSDT","WLDUSDT","AVAXUSDT","INITUSDT","FETUSDT","FFUSDT","TRUMPUSDT","MMTUSDT","BCHUSDT","PUMPUSDT","APEUSDT","UMAUSDT","MARSCOINUSDT","KITEUSDT","MOVEUSDT","HBARUSDT","INJUSDT","BLURUSDT","PIUSDT","ZROUSDT","JTOUSDT","APTUSDT","BREVUSDT","GRAMUSDT","ALLOUSDT","1000CHEEMSUSDT","AEROUSDT","ICPUSDT","ONDOUSDT","FILUSDT","QNTUSDT","SKLUSDT","CHIPUSDT","NMRUSDT","HEMIUSDT","WLFIUSDT","SENTUSDT","DOTUSDT","TIAUSDT","SAHARAUSDT","SAPIENUSDT","BERAUSDT","HEIUSDT","ACTUSDT","LUMIAUSDT","ASTERUSDT","MEMEUSDT","PENGUUSDT","POLUSDT","USELESSUSDT","ARBUSDT","MOVRUSDT","RENDERUSDT","OPUSDT","JSTUSDT","KAVAUSDT","DASHUSDT","WBTCUSDT","PROMUSDT","API3USDT","NOMUSDT","OPNUSDT","ZAMAUSDT","WETUSDT","IOTXUSDT","ETHFIUSDT","JUPUSDT","ESPUSDT","CAKEUSDT","SEIUSDT","NXPCUSDT","CRVUSDT","NIGHTUSDT","ATOMUSDT","LUNCUSDT","WUSDT","EULUSDT","NILUSDT","HOMEUSDT","BIOUSDT","BICOUSDT","PONSUSDT","FOGOUSDT","BATUSDT","GMTUSDT","RECALLUSDT","ORDIUSDT","CCUSDT","GALAUSDT","UPUSDT","HUMAUSDT","LABUSDT","CAPUSDT","CNPYUSDT","SANDUSDT","SLXUSDT","2ZUSDT","AEONUSDT","PEOPLEUSDT","APRUSDT","RESOLVUSDT","CHZUSDT","ORDERUSDT","AIXBTUSDT","ZILUSDT","ZKUSDT","PIPPINUSDT","PLUMEUSDT","BIGTIMEUSDT","HUSDT","ZORAUSDT","ANIMEUSDT","AKEUSDT","NOTUSDT","RLSUSDT","SPKUSDT","AIUSDT","ONEUSDT","ROBOUSDT","HMSTRUSDT","KATUSDT","BILLUSDT","CPUSDT","AZTECUSDT","OLUSDT","SPACEUSDT","FUSDT","LINEAUSDT","RSRUSDT","TRIAUSDT","OFCUSDT","ATHUSDT","BOMEUSDT","JCTUSDT","DOODUSDT","MEWUSDT","IOSTUSDT","NEIROUSDT","TURBOUSDT","BONKUSDT","SHIBUSDT","FLOKIUSDT","SATSUSDT"]);
+  const REPLAY_BASE = 'http://127.0.0.1:8765/';
+  function replayUrl(sym) {
+    let s = String(sym || '').trim().toUpperCase().replace(/-/g, '');
+    if (s.endsWith('SWAP')) s = s.slice(0, -4);
+    if (s && !s.endsWith('USDT')) s += 'USDT';
+    return REPLAY_SYMBOLS.has(s) ? REPLAY_BASE + '?symbol=' + encodeURIComponent(s) + '&sim=1' : '';
+  }
 const fmtP=p=>p>=1000?p.toFixed(1):p>=1?p.toFixed(2):p>=0.01?p.toFixed(4):p.toPrecision(4);
 const nm=s=>s==1?'多':s==-1?'空':'—';
 function stateClass(st){if(st==='已确认')return 'signal'; if(st==='方向未通过'||st==='数据不足')return 'off'; return 'wait';}
@@ -66,7 +74,10 @@ function render(d){
     const v=c.v2,dir=v.dir;
     const pass=(num)=>dir&&num===dir?'ok':'bad';
     const zone=v.zone?`<b>${fmtP(v.zone.lo)} – ${fmtP(v.zone.hi)}</b> · ${v.zone.n}端 · 距 <b>${v.zoneGapPct==null?'—':v.zoneGapPct+'%'}</b>${v.zoneIn?' · 区内':''}`:'尚无有效4h区';
-    return `<article class="card ${v.signal?'signal':''}"><span class="rank">#${String(i+1).padStart(2,'0')}</span><span class="score">${v.score}</span><div class="name">${esc(c.name)}</div><div class="price">现价 ${fmtP(c.price)}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div></article>`;
+    const ru=replayUrl(c.name);
+    const nameHtml=ru?`<a class="name name-link" href="${esc(ru)}" target="_blank" rel="noopener">${esc(c.name)} × 回放模拟 ↗</a>`:`<div class="name">${esc(c.name)}</div>`;
+    const replayHtml=ru?`<a class="replaylink" href="${esc(ru)}" target="_blank" rel="noopener">在 MTF REPLAY 直接模拟 →</a>`:`<span class="dim">本地回放未收录</span>`;
+    return `<article class="card ${v.signal?'signal':''}"><span class="rank">#${String(i+1).padStart(2,'0')}</span><span class="score">${v.score}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div><div class="replayline">${replayHtml}</div></article>`;
   }).join('');
 }
 (function(){
@@ -81,3 +92,8 @@ function render(d){
 </script>
 </body>
 </html>
+<style>
+.name-link{color:#e4ecf6;text-decoration:none;display:block}.name-link:hover{color:var(--accent)}
+.replayline{margin-top:10px;padding-top:8px;border-top:1px solid rgba(26,41,59,.8);font-size:10.5px}
+.replayline a{color:#8fd8e5;text-decoration:none}.replayline a:hover{color:#ffe39a}.replayline .dim{color:var(--faint)}
+</style>

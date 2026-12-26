@@ -164,3 +164,11 @@ python strategy_engine.py --loop --interval 900
 - 旧七门页备份在 `charts/charts_legacy.html`，不发布。新增 `v2_metrics.py`。
 
 - 新闻页顶部「数据查看器」入口已换成「技术面 Top5 →」；技术面页顶部保留「消息面雷达 →」。两页互通，不再从新闻页跳到旧数据查看器。
+
+### 推荐币 → 回放/模拟 深链（2026-12-26）
+
+- 消息面 Top3、技术面 Top5 的币名/卡片下方可点「回放模拟」，打开本机 `MTF REPLAY` 并自动切到该币。
+- URL 约定：`http://127.0.0.1:8765/?symbol=ENAUSDT&sim=1`。`symbol` 可写 `ENA` / `ENAUSDT` / `ENA-USDT-SWAP`。
+- 回放页载入后提示“点底部 做多/做空 开始模拟，按 X 平仓”，不自动开仓。
+- GitHub Pages 端内嵌本地回放币种白名单（178个）判断是否可点；未收录的币显示“本地回放未收录”而不是坏链。
+- 为了让技术面 Top5 全可回放，本地 `mtf/` 补齐了 OKX 合约历史（原有107个Binance现货 + 71个OKX合约，共178个；15m/1h/4h/1d各1000根，15m从2026-12-15起）。脚本 `mtf-replay/sync_okx_missing.py`。

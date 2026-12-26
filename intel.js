@@ -11,6 +11,14 @@
   const CAT_WEIGHT = { etf: 0.9, macro: 0.5, regulation: 0.4, exchange: 0.3, risk: -1.0, project: 0.5, market: 0.1 };
   const BIAS_WEIGHT = { positive: 0.25, negative: -0.25, neutral: 0 };
   const CANDIDATE_LIMIT = 3;
+  const REPLAY_SYMBOLS = new Set(["BTCUSDT","ETHUSDT","SOLUSDT","ZECUSDT","BTWUSDT","XRPUSDT","HYPEUSDT","ATUSDT","EDENUSDT","COREUSDT","UUSDT","DOGEUSDT","NEARUSDT","SHELLUSDT","TRXUSDT","PEPEUSDT","ENAUSDT","MEUSDT","ALGOUSDT","STRKUSDT","UNIUSDT","XLMUSDT","LINKUSDT","SYNUSDT","WOOUSDT","LTCUSDT","RWUSDUSDT","BARDUSDT","SUIUSDT","XPLUSDT","ADAUSDT","MONUSDT","AAVEUSDT","BABYUSDT","TAOUSDT","PORTALUSDT","WLDUSDT","AVAXUSDT","INITUSDT","FETUSDT","FFUSDT","TRUMPUSDT","MMTUSDT","BCHUSDT","PUMPUSDT","APEUSDT","UMAUSDT","MARSCOINUSDT","KITEUSDT","MOVEUSDT","HBARUSDT","INJUSDT","BLURUSDT","PIUSDT","ZROUSDT","JTOUSDT","APTUSDT","BREVUSDT","GRAMUSDT","ALLOUSDT","1000CHEEMSUSDT","AEROUSDT","ICPUSDT","ONDOUSDT","FILUSDT","QNTUSDT","SKLUSDT","CHIPUSDT","NMRUSDT","HEMIUSDT","WLFIUSDT","SENTUSDT","DOTUSDT","TIAUSDT","SAHARAUSDT","SAPIENUSDT","BERAUSDT","HEIUSDT","ACTUSDT","LUMIAUSDT","ASTERUSDT","MEMEUSDT","PENGUUSDT","POLUSDT","USELESSUSDT","ARBUSDT","MOVRUSDT","RENDERUSDT","OPUSDT","JSTUSDT","KAVAUSDT","DASHUSDT","WBTCUSDT","PROMUSDT","API3USDT","NOMUSDT","OPNUSDT","ZAMAUSDT","WETUSDT","IOTXUSDT","ETHFIUSDT","JUPUSDT","ESPUSDT","CAKEUSDT","SEIUSDT","NXPCUSDT","CRVUSDT","NIGHTUSDT","ATOMUSDT","LUNCUSDT","WUSDT","EULUSDT","NILUSDT","HOMEUSDT","BIOUSDT","BICOUSDT","PONSUSDT","FOGOUSDT","BATUSDT","GMTUSDT","RECALLUSDT","ORDIUSDT","CCUSDT","GALAUSDT","UPUSDT","HUMAUSDT","LABUSDT","CAPUSDT","CNPYUSDT","SANDUSDT","SLXUSDT","2ZUSDT","AEONUSDT","PEOPLEUSDT","APRUSDT","RESOLVUSDT","CHZUSDT","ORDERUSDT","AIXBTUSDT","ZILUSDT","ZKUSDT","PIPPINUSDT","PLUMEUSDT","BIGTIMEUSDT","HUSDT","ZORAUSDT","ANIMEUSDT","AKEUSDT","NOTUSDT","RLSUSDT","SPKUSDT","AIUSDT","ONEUSDT","ROBOUSDT","HMSTRUSDT","KATUSDT","BILLUSDT","CPUSDT","AZTECUSDT","OLUSDT","SPACEUSDT","FUSDT","LINEAUSDT","RSRUSDT","TRIAUSDT","OFCUSDT","ATHUSDT","BOMEUSDT","JCTUSDT","DOODUSDT","MEWUSDT","IOSTUSDT","NEIROUSDT","TURBOUSDT","BONKUSDT","SHIBUSDT","FLOKIUSDT","SATSUSDT"]);
+  const REPLAY_BASE = 'http://127.0.0.1:8765/';
+  function replayUrl(sym) {
+    let s = String(sym || '').trim().toUpperCase().replace(/-/g, '');
+    if (s.endsWith('SWAP')) s = s.slice(0, -4);
+    if (s && !s.endsWith('USDT')) s += 'USDT';
+    return REPLAY_SYMBOLS.has(s) ? REPLAY_BASE + '?symbol=' + encodeURIComponent(s) + '&sim=1' : '';
+  }
   const STANCE_LABEL = { defense: '防守', neutral: '中性', attack: '进攻' };
   const FILTERS = [
     ['all', '全部'], ['hot', '重要'], ['macro', '宏观'], ['etf', 'ETF'],
@@ -107,12 +115,17 @@
     if (!rows.length) { el.innerHTML = '<div class="intel-empty">新闻里没有可识别的多源候选。</div>'; return; }
     el.innerHTML = rows.map((c, i) => {
       const reasons = c.articles.slice(0, 2).map((a) => '<div>· ' + esc(a.it.title || '') + '</div>').join('');
+      const ru = replayUrl(c.sym);
+      const symHtml = ru
+        ? '<a class="cand-sym cand-sym-link" href="' + esc(ru) + '" target="_blank" rel="noopener">' + esc(c.sym) + ' × 回放模拟 ↗</a>'
+        : '<div class="cand-sym">' + esc(c.sym) + '</div>';
       return '<article class="candidate">' +
         '<span class="cand-rank">#' + String(i + 1).padStart(2, '0') + '</span>' +
         '<span class="cand-score">' + c.score.toFixed(1) + '</span>' +
-        '<div class="cand-sym">' + esc(c.sym) + '</div>' +
+        symHtml +
         '<div class="cand-meta">' + c.sources.size + ' 个来源 · ' + c.articles.length + ' 条新闻</div>' +
         '<span class="cand-reasons">' + reasons + '</span>' +
+        (ru ? '<a class="cand-tag replay-link" href="' + esc(ru) + '" target="_blank" rel="noopener">在 MTF REPLAY 直接模拟 →</a>' : '<span class="cand-tag dim">本地回放未收录</span>') +
         '</article>';
     }).join('');
   }
