@@ -192,3 +192,10 @@ python strategy_engine.py --loop --interval 900
 - 新增根 `index.html`：「消息面 Top3」和「v2 技术面 Top3」两个板块在同一页，各自通过 iframe 嵌入，仍可单独打开 `intel.html` / `charts.html`。
 - 顶部跳转到两个板块；子页加 `?embed=1` 时隐藏自身顶部栏。
 - `trend-watch` 发布时改为把 main 的 `index.html` 复制到 gh-pages；`refresh-viewer` / `monitor-schedule` 不再覆盖 root，旧数据查看器仅另存 `viewer.html`。
+
+### 2026-12-26 21:00：两个独立分页面，去掉大标题
+
+- 根 `index.html` 改回极简入口：只放「消息面 Top3」和「v2 技术面 Top3」两个页面入口，不再同页 iframe 合并。
+- `intel.html` 删除顶部的大标题 hero；新闻源数量移到顶部状态行；筛选与分数说明折叠。
+- `charts.html` 删除顶部大标题 hero 和规则胶囊条；扫描范围收成一行；评分/状态说明折叠。
+- 本地回放补齐 GRT/IRYS（15m/1h/4h/1d），当前 180 个本地回放品种；静态页的白名单同步更新。
