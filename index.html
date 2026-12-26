@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("embed");</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>消息面雷达 · Crypto Intel</title>
+  <link rel="stylesheet" href="./intel-base.css">
+  <link rel="stylesheet" href="./intel.css">
+  <style>.intel-wrap{padding-top:16px}.intel-hint summary{cursor:pointer}.intel-hint p{display:inline}</style>
+  <style>html.embed .intel-top{display:none}html.embed .intel-wrap{padding-top:8px}html.embed body{padding-bottom:20px}</style>
+</head>
+<body class="intel-body">
+  <header class="intel-top">
+    <div class="intel-brand">
+      <span class="intel-logo">◎</span>
+      <div><strong>消息面雷达</strong><span>CRYPTO INTEL</span></div>
+    </div>
+    <div class="intel-top-meta">
+      <span id="lastUpdated">等待首次加载…</span>
+      <span class="intel-dot">·</span>
+      <span class="intel-countdown" id="countdown">—</span>
+      <span class="intel-dot">·</span>
+      <span id="sourceSummary">—</span>
+    </div>
+    <button class="btn small primary" id="btnRefresh" type="button">立即刷新</button>
+    <a class="btn small ghost" href="charts.html" title="v2 技术面推荐 Top3">技术面 Top3 →</a>
+  </header>
+
+  <main class="intel-wrap">
+
+    <div id="intelNotice" class="intel-notice" role="status" hidden></div>
+
+    <section class="intel-card candidates-card" aria-labelledby="candidatesTitle">
+      <div class="intel-section-head">
+        <div>
+          <div class="intel-card-label">DAILY PICKS</div>
+          <h2 id="candidatesTitle">今日推荐 <span class="intel-section-count">3个新闻面候选</span></h2>
+        </div>
+        <a class="btn small primary" href="charts.html" title="打开 v2 技术面 Top3">技术面 Top3 →</a>
+      </div>
+      <div class="candidate-grid" id="candidateBoard"><div class="intel-empty">等待新闻数据…</div></div>
+      <details class="intel-hint"><summary>筛选与分数说明</summary><p style="margin:8px 0 0">每条推荐给出两条新闻依据；候选需至少3条新闻、2个来源。分数只代表“新闻证据强度”，不预测收益率，也不是买卖信号；权重是经验值，尚未做历史回测。</p></details>
+    </section>
+
+    <section class="intel-topgrid" aria-label="消息面总览">
+      <article class="intel-card fng-card">
+        <div class="intel-card-label">GLOBAL SENTIMENT</div>
+        <div class="fng-main">
+          <div class="fng-number" id="fngValue">—</div>
+          <div class="fng-class-wrap">
+            <div class="fng-class" id="fngClass">正在读取…</div>
+            <div class="intel-muted">加密恐惧与贪婪指数</div>
+          </div>
+        </div>
+        <div class="fng-bars" id="fngBars" aria-label="近30天情绪走势"></div>
+        <div class="fng-regime" id="fngRegime">—</div>
+        <div class="intel-card-foot">
+          <span id="fngPrev">昨日 —</span>
+          <span>alternative.me · 30天</span>
+        </div>
+        <p class="intel-hint">只是情绪温度，不是做多/做空信号。极冷时仍可能继续下跌，极热时也可能继续上涨。</p>
+      </article>
+
+      <article class="intel-card stance-card">
+        <div class="intel-card-label">TODAY'S STANCE</div>
+        <h2>今日交易基调</h2>
+        <div class="intel-muted">自动数据只做背景，由你定今天的主动立场。</div>
+        <div class="stance-buttons" role="group" aria-label="今日交易基调">
+          <button type="button" data-stance="defense">防守</button>
+          <button type="button" data-stance="neutral">中性</button>
+          <button type="button" data-stance="attack">进攻</button>
+        </div>
+        <div class="stance-current" id="stanceCurrent">尚未选择</div>
+        <textarea id="stanceNote" class="intel-textarea" placeholder="今天的主线 / 候选币 / 失效条件…" aria-label="今日交易笔记"></textarea>
+        <div class="intel-save-state" id="noteSave">自动保存在这台电脑的浏览器中</div>
+      </article>
+
+      <article class="intel-card flow-card">
+        <div class="intel-card-label">NEWS FLOW · 48H</div>
+        <div class="flow-total"><strong id="newsTotal">—</strong><span>条新闻</span></div>
+        <div class="flow-bias" aria-label="标题关键词极性">
+          <span class="bias-positive">利好 <b id="posCount">—</b></span>
+          <span class="bias-negative">利空 <b id="negCount">—</b></span>
+          <span class="bias-neutral">中性 <b id="neuCount">—</b></span>
+        </div>
+        <div class="flow-label">新闻里最常出现的币</div>
+        <div class="ticker-chips" id="topTickers"></div>
+        <p class="intel-hint">利好/利空来自标题关键词；长期/短期按事件类型粗分。都不等于确定结论。</p>
+      </article>
+    </section>
+
+    <section class="intel-card cal-card" aria-labelledby="calTitle">
+      <div class="intel-section-head">
+        <div>
+          <div class="intel-card-label">THIS WEEK</div>
+          <h2 id="calTitle">宏观日历</h2>
+        </div>
+        <label class="cal-toggle"><input type="checkbox" id="calHighOnly" checked> 只看高影响</label>
+      </div>
+      <div id="calendarList" class="calendar-list"></div>
+      <div class="intel-card-foot"><span>Forex Factory · 本周</span><span>时间已转换为本地时区</span></div>
+    </section>
+
+    <section class="intel-card news-card" aria-labelledby="newsTitle" hidden>
+      <div class="intel-section-head">
+        <div>
+          <div class="intel-card-label">LATEST HEADLINES</div>
+          <h2 id="newsTitle">新闻流 <span id="newsShowing" class="intel-section-count"></span></h2>
+        </div>
+        <input type="search" id="newsSearch" class="intel-search" placeholder="搜索标题 / 币种…" aria-label="搜索新闻" autocomplete="off">
+      </div>
+      <div class="intel-filters" id="newsFilters" role="group" aria-label="新闻类别"></div>
+      <div id="newsList" class="news-list"></div>
+      <div class="intel-empty" id="newsEmpty" hidden>没有符合当前筛选的新闻。</div>
+      <div class="intel-card-foot">
+        <span id="sourceList">—</span>
+        <span>新闻标题自动抓取 · 不核验真假，不构成投资建议</span>
+      </div>
+    </section>
+
+
+    <footer class="intel-footer">
+      数据源：Cointelegraph · Decrypt · The Block · Bitcoin Magazine · BeInCrypto · UToday · NewsBTC · Alternative.me · Forex Factory。
+      只有标题级自动分类，不是事实核查，也不是买卖建议。
+    </footer>
+  </main>
+  <script src="./intel.js"></script>
+</body>
+</html>
