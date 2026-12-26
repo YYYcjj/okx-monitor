@@ -86,13 +86,9 @@ jobs:
 
           rm -rf /tmp/pub && mkdir -p /tmp/pub
 
-          # 保留 gh-pages 上原有的 index.html（另一套「OKX 数据查看器」，不能丢）
-          if git fetch --depth=1 origin gh-pages && git show origin/gh-pages:index.html > /tmp/pub/index.html 2>/dev/null; then
-            echo "kept existing index.html ($(wc -c < /tmp/pub/index.html) bytes)"
-          else
-            rm -f /tmp/pub/index.html
-            echo "no existing index.html on gh-pages"
-          fi
+          # 统一总览页（消息面 + 技术面两个板块），来自 main 的 index.html
+          cp index.html /tmp/pub/index.html
+          echo "using unified index.html ($(wc -c < /tmp/pub/index.html) bytes)"
 
           cp charts/charts.html /tmp/pub/charts.html
           cp charts_data.json /tmp/pub/charts_data.json

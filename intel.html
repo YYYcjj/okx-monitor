@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+  <script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("embed");</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>消息面雷达 · Crypto Intel</title>
   <link rel="stylesheet" href="./intel-base.css">
   <link rel="stylesheet" href="./intel.css">
+  <style>html.embed .intel-top{display:none}html.embed .intel-wrap{padding-top:8px}html.embed body{padding-bottom:20px}</style>
 </head>
 <body class="intel-body">
   <header class="intel-top">
@@ -18,6 +20,7 @@
       <span class="intel-dot">·</span>
       <span class="intel-countdown" id="countdown">—</span>
     </div>
+    <a class="btn small ghost" href="index.html" title="消息面 + 技术面总览">总览</a>
     <button class="btn small primary" id="btnRefresh" type="button">立即刷新</button>
     <a class="btn small ghost" href="charts.html" title="v2 技术面推荐 Top3">技术面 Top3 →</a>
   </header>

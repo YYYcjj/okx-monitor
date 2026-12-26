@@ -186,3 +186,9 @@ python strategy_engine.py --loop --interval 900
 - 消息面候选卡同时读取 `charts_data.json`，显示该币的 v2 方向、阶段、分数、1d/4h/1h 和距4h区。
 - 技术面 Top3 卡读取 `intel_data.json`，显示该币消息面是偏利好/偏利空、多少条新闻及长期/短期分布；没有覆盖则标「消息面：未覆盖」。
 - 利好/利空仍来自标题关键词，长期/短期按事件性关键词粗分，均不等于确定结论。
+
+### 2026-12-26：统一总览页（根路径）
+
+- 新增根 `index.html`：「消息面 Top3」和「v2 技术面 Top3」两个板块在同一页，各自通过 iframe 嵌入，仍可单独打开 `intel.html` / `charts.html`。
+- 顶部跳转到两个板块；子页加 `?embed=1` 时隐藏自身顶部栏。
+- `trend-watch` 发布时改为把 main 的 `index.html` 复制到 gh-pages；`refresh-viewer` / `monitor-schedule` 不再覆盖 root，旧数据查看器仅另存 `viewer.html`。

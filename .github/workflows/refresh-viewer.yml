@@ -142,7 +142,7 @@ jobs:
 
           # 先把 gh-pages 上已有的走势图文件带回来，避免本次发布把它们删掉
           git fetch --depth=1 origin gh-pages || true
-          for f in charts.html charts_data.json intel.html intel.js intel.css intel-base.css intel_data.json; do
+          for f in index.html charts.html charts_data.json intel.html intel.js intel.css intel-base.css intel_data.json; do
             if git show "origin/gh-pages:$f" > "/tmp/pub/$f" 2>/dev/null; then
               echo "kept $f ($(wc -c < /tmp/pub/$f) bytes)"
             else
@@ -151,7 +151,7 @@ jobs:
             fi
           done
 
-          cp okx_data/viewer.html /tmp/pub/index.html
+          cp okx_data/viewer.html /tmp/pub/viewer.html
           du -h /tmp/pub/*
 
           cd /tmp/pub
@@ -159,4 +159,4 @@ jobs:
           git add -A
           git commit -q -m "chore: refresh OKX viewer [skip ci]"
           git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
-          echo "published index.html to gh-pages"
+          echo "published legacy viewer at viewer.html; kept unified index.html"

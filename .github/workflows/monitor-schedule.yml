@@ -99,7 +99,7 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/deploy
-          cp pages/viewer.html /tmp/deploy/index.html
+          cp pages/viewer.html /tmp/deploy/viewer.html
           cd /tmp/deploy
           git init -q -b gh-pages
           git config user.name "OKX Bot"
@@ -107,7 +107,7 @@ jobs:
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
 
           git fetch --depth=1 origin gh-pages || true
-          for f in charts.html charts_data.json intel.html intel.js intel.css intel-base.css intel_data.json; do
+          for f in index.html charts.html charts_data.json intel.html intel.js intel.css intel-base.css intel_data.json; do
             if git show "origin/gh-pages:$f" > "$f" 2>/dev/null; then
               echo "kept $f ($(wc -c < $f) bytes)"
             else
