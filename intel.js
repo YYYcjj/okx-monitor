@@ -7,10 +7,24 @@
     macro: '宏观', etf: 'ETF', regulation: '监管', exchange: '交易所/上币',
     risk: '黑客/风险', project: '项目/升级', market: '市场价格'
   };
-  const BIAS_LABEL = { positive: '偏多', negative: '偏空', neutral: '中性' };
+  const BIAS_LABEL = { positive: '利好', negative: '利空', neutral: '中性' };
   const CAT_WEIGHT = { etf: 0.9, macro: 0.5, regulation: 0.4, exchange: 0.3, risk: -1.0, project: 0.5, market: 0.1 };
   const BIAS_WEIGHT = { positive: 0.25, negative: -0.25, neutral: 0 };
   const CANDIDATE_LIMIT = 3;
+
+  const HORIZON_LABEL = { long: '长期', short: '短期', mixed: '长短混合', neutral: '未定' };
+  const LONG_HINT = /\b(approv\w*|adopt\w*|partnership|integrat\w*|mainnet|upgrade\w*|quantum|tokeniz\w*|rwa|stablecoin|treasury|reserve|custody|buyback|burn\w*|governance|institutional|regulat\w*|lawsuit|court|license|policy|bill|framework|rollout|invest\w*|acqui\w*)\b/i;
+  const SHORT_HINT = /\b(price|rally\w*|surge\w*|jump\w*|spike\w*|crash\w*|plunge\w*|drop\w*|fall\w*|fell|rose|rises?|taps?|reclaim\w*|breakout|support|resistance|target|liquidat\w*|open interest|oi|inflow\w*|outflow\w*|flows?|weekly|daily|today|session|intraday|hourly|minutes|forecast|prediction|outlook|analysis|technical|options|expiry|holiday|christmas|santa|week)\b/i;
+  function horizonOf(it) {
+    const t = it.title || '';
+    const l = (t.match(LONG_HINT) || []).length;
+    const s = (t.match(SHORT_HINT) || []).length;
+    if (l > s) return 'long';
+    if (s > l) return 'short';
+    if (l && s) return 'mixed';
+    return 'neutral';
+  }
+  function dirText(d) { return d === 1 ? '多' : (d === -1 ? '空' : '—'); }
   const REPLAY_SYMBOLS = new Set(["BTCUSDT","ETHUSDT","SOLUSDT","ZECUSDT","BTWUSDT","XRPUSDT","HYPEUSDT","ATUSDT","EDENUSDT","COREUSDT","UUSDT","DOGEUSDT","NEARUSDT","SHELLUSDT","TRXUSDT","PEPEUSDT","ENAUSDT","MEUSDT","ALGOUSDT","STRKUSDT","UNIUSDT","XLMUSDT","LINKUSDT","SYNUSDT","WOOUSDT","LTCUSDT","RWUSDUSDT","BARDUSDT","SUIUSDT","XPLUSDT","ADAUSDT","MONUSDT","AAVEUSDT","BABYUSDT","TAOUSDT","PORTALUSDT","WLDUSDT","AVAXUSDT","INITUSDT","FETUSDT","FFUSDT","TRUMPUSDT","MMTUSDT","BCHUSDT","PUMPUSDT","APEUSDT","UMAUSDT","MARSCOINUSDT","KITEUSDT","MOVEUSDT","HBARUSDT","INJUSDT","BLURUSDT","PIUSDT","ZROUSDT","JTOUSDT","APTUSDT","BREVUSDT","GRAMUSDT","ALLOUSDT","1000CHEEMSUSDT","AEROUSDT","ICPUSDT","ONDOUSDT","FILUSDT","QNTUSDT","SKLUSDT","CHIPUSDT","NMRUSDT","HEMIUSDT","WLFIUSDT","SENTUSDT","DOTUSDT","TIAUSDT","SAHARAUSDT","SAPIENUSDT","BERAUSDT","HEIUSDT","ACTUSDT","LUMIAUSDT","ASTERUSDT","MEMEUSDT","PENGUUSDT","POLUSDT","USELESSUSDT","ARBUSDT","MOVRUSDT","RENDERUSDT","OPUSDT","JSTUSDT","KAVAUSDT","DASHUSDT","WBTCUSDT","PROMUSDT","API3USDT","NOMUSDT","OPNUSDT","ZAMAUSDT","WETUSDT","IOTXUSDT","ETHFIUSDT","JUPUSDT","ESPUSDT","CAKEUSDT","SEIUSDT","NXPCUSDT","CRVUSDT","NIGHTUSDT","ATOMUSDT","LUNCUSDT","WUSDT","EULUSDT","NILUSDT","HOMEUSDT","BIOUSDT","BICOUSDT","PONSUSDT","FOGOUSDT","BATUSDT","GMTUSDT","RECALLUSDT","ORDIUSDT","CCUSDT","GALAUSDT","UPUSDT","HUMAUSDT","LABUSDT","CAPUSDT","CNPYUSDT","SANDUSDT","SLXUSDT","2ZUSDT","AEONUSDT","PEOPLEUSDT","APRUSDT","RESOLVUSDT","CHZUSDT","ORDERUSDT","AIXBTUSDT","ZILUSDT","ZKUSDT","PIPPINUSDT","PLUMEUSDT","BIGTIMEUSDT","HUSDT","ZORAUSDT","ANIMEUSDT","AKEUSDT","NOTUSDT","RLSUSDT","SPKUSDT","AIUSDT","ONEUSDT","ROBOUSDT","HMSTRUSDT","KATUSDT","BILLUSDT","CPUSDT","AZTECUSDT","OLUSDT","SPACEUSDT","FUSDT","LINEAUSDT","RSRUSDT","TRIAUSDT","OFCUSDT","ATHUSDT","BOMEUSDT","JCTUSDT","DOODUSDT","MEWUSDT","IOSTUSDT","NEIROUSDT","TURBOUSDT","BONKUSDT","SHIBUSDT","FLOKIUSDT","SATSUSDT"]);
   const REPLAY_BASE = 'http://127.0.0.1:8765/';
   function replayUrl(sym) {
@@ -35,6 +49,7 @@
     ? '/api/intel' : './intel_data.json';
 
   let data = null;
+  let techMap = null;
   let activeFilter = 'all';
   let query = '';
   let lastFetch = 0;
@@ -113,19 +128,35 @@
     rows.sort((a, b) => b.score - a.score);
     rows = rows.slice(0, CANDIDATE_LIMIT);
     if (!rows.length) { el.innerHTML = '<div class="intel-empty">新闻里没有可识别的多源候选。</div>'; return; }
+    for (const c of rows) {
+      c.hc = { long: 0, short: 0, mixed: 0, neutral: 0 };
+      for (const a of c.articles) { a.h = horizonOf(a.it); c.hc[a.h] += 1; }
+    }
     el.innerHTML = rows.map((c, i) => {
-      const reasons = c.articles.slice(0, 2).map((a) => '<div>· ' + esc(a.it.title || '') + '</div>').join('');
+      const reasons = c.articles.slice(0, 2).map((a) =>
+        '<div class="reason-line"><span class="reason-flag">' + esc(BIAS_LABEL[a.it.bias] || '中性') + ' · ' + esc(HORIZON_LABEL[a.h] || '未定') + '</span> ' + esc(a.it.title || '') + '</div>'
+      ).join('');
       const ru = replayUrl(c.sym);
       const symHtml = ru
-        ? '<a class="cand-sym cand-sym-link" href="' + esc(ru) + '" target="_blank" rel="noopener">' + esc(c.sym) + ' × 回放模拟 ↗</a>'
+        ? '<a class="cand-sym cand-sym-link" href="' + esc(ru) + '" target="_blank" rel="noopener">' + esc(c.sym) + '</a>'
         : '<div class="cand-sym">' + esc(c.sym) + '</div>';
+      const tc = techMap && techMap.get(c.sym);
+      let techHtml = '<div class="cand-tech dim">技术面：未在扫描列表</div>';
+      if (tc && tc.v2) {
+        const v = tc.v2;
+        techHtml = '<div class="cand-tech"><b>技术面</b> ' + dirText(v.dir) + ' · ' + esc(v.stage || '—') + ' · ' + esc(v.score) + '分<br>' +
+          '1d ' + dirText(v.d1hh) + ' · 4h ' + dirText(v.d4) + ' · 1h ' + dirText(v.d1h) +
+          (v.zoneGapPct == null ? '' : ' · 距4h区 ' + esc(v.zoneGapPct) + '%') + '</div>';
+      }
       return '<article class="candidate">' +
         '<span class="cand-rank">#' + String(i + 1).padStart(2, '0') + '</span>' +
         '<span class="cand-score">' + c.score.toFixed(1) + '</span>' +
         symHtml +
         '<div class="cand-meta">' + c.sources.size + ' 个来源 · ' + c.articles.length + ' 条新闻</div>' +
+        '<div class="cand-flux">利好 ' + c.pos + ' · 利空 ' + c.neg + ' ｜ 长期 ' + c.hc.long + ' · 短期 ' + c.hc.short + (c.hc.mixed ? ' · 长短混合 ' + c.hc.mixed : '') + (c.hc.neutral ? ' · 未定 ' + c.hc.neutral : '') + '</div>' +
         '<span class="cand-reasons">' + reasons + '</span>' +
-        (ru ? '<a class="cand-tag replay-link" href="' + esc(ru) + '" target="_blank" rel="noopener">在 MTF REPLAY 直接模拟 →</a>' : '<span class="cand-tag dim">本地回放未收录</span>') +
+        techHtml +
+        (ru ? '<a class="cand-tag replay-link" href="' + esc(ru) + '" target="_blank" rel="noopener">回放模拟 →</a>' : '<span class="cand-tag dim">本地回放未收录</span>') +
         '</article>';
     }).join('');
   }
@@ -311,6 +342,19 @@
     }
   }
 
+  async function loadTechCross() {
+    try {
+      const url = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+        ? 'https://yyycjj.github.io/okx-monitor/charts_data.json'
+        : 'charts_data.json';
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json();
+      techMap = new Map((j.coins || []).filter((c) => c.v2).map((c) => [c.name, c]));
+      if (data) renderCandidates();
+    } catch (e) { /* optional cross-data */ }
+  }
+
   function initStance() {
     const buttons = Array.from(document.querySelectorAll('[data-stance]'));
     const saved = localStorage.getItem(stanceKey()) || '';
@@ -347,6 +391,7 @@
     buildFilters();
     ensureCalToggle();
     setInterval(updateCountdown, 1000);
+    loadTechCross();
     fetchIntel(false);
   }
 

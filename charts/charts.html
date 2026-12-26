@@ -65,6 +65,18 @@ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g
 const fmtP=p=>p>=1000?p.toFixed(1):p>=1?p.toFixed(2):p>=0.01?p.toFixed(4):p.toPrecision(4);
 const nm=s=>s==1?'多':s==-1?'空':'—';
 function stateClass(st){if(st==='已确认')return 'signal'; if(st==='方向未通过'||st==='数据不足')return 'off'; return 'wait';}
+let NEWS = null;
+const HN_LONG = /\b(approv\w*|adopt\w*|partnership|integrat\w*|mainnet|upgrade\w*|quantum|tokeniz\w*|rwa|stablecoin|treasury|reserve|custody|buyback|burn\w*|governance|institutional|regulat\w*|lawsuit|court|license|policy|bill|framework|rollout|invest\w*|acqui\w*)\b/i;
+const HN_SHORT = /\b(price|rally\w*|surge\w*|jump\w*|spike\w*|crash\w*|plunge\w*|drop\w*|fall\w*|fell|rose|rises?|taps?|reclaim\w*|breakout|support|resistance|target|liquidat\w*|open interest|oi|inflow\w*|outflow\w*|flows?|weekly|daily|today|session|intraday|hourly|minutes|forecast|prediction|outlook|analysis|technical|options|expiry|holiday|christmas|santa|week)\b/i;
+function hzOf(it){const t=it.title||'';const l=(t.match(HN_LONG)||[]).length,s=(t.match(HN_SHORT)||[]).length;return l>s?'长期':s>l?'短期':'未定';}
+function newsLine(name){
+  if(!NEWS) return '<div class="newsline dim">消息面：暂无数据</div>';
+  const its=((NEWS.news&&NEWS.news.items)||[]).filter(it=>(it.tickers||[]).includes(name));
+  if(!its.length) return '<div class="newsline dim">消息面：未覆盖</div>';
+  const pos=its.filter(it=>it.bias==='positive').length,neg=its.filter(it=>it.bias==='negative').length;
+  const long=its.filter(it=>hzOf(it)==='长期').length,short=its.filter(it=>hzOf(it)==='短期').length;
+  return '<div class="newsline"><b>消息面</b> '+(pos>neg?'偏利好':neg>pos?'偏利空':'多空均衡')+' · '+its.length+'条<br>利好 '+pos+' · 利空 '+neg+' · 长期 '+long+' · 短期 '+short+'</div>';
+}
 function render(d){
   const coins=(d.coins||[]).filter(c=>c.v2).slice().sort((a,b)=>(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
   const top=coins.slice(0,3);
@@ -85,13 +97,15 @@ function render(d){
     if(v.zoneGapPct!=null&&v.zoneGapPct<=2){why.push('距4h区 '+v.zoneGapPct+'%');parts.push('4h区15');}
     if(v.signal){why.push('1h回踩确认');parts.push('确认15');}
     const whyHtml=why.length?why.map(x=>'· '+esc(x)).join('<br>'):'方向门未通过';
-    return `<article class="card ${v.signal?'signal':''}"><span class="rank">#${String(i+1).padStart(2,'0')}</span><span class="score">${v.score}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="why"><b>选择理由</b><br>${whyHtml}</div><div class="scoreline">${parts.length?parts.join(' + ')+' = '+v.score:'0'}</div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div><div class="replayline">${replayHtml}</div></article>`;
+    return `<article class="card ${v.signal?'signal':''}"><span class="rank">#${String(i+1).padStart(2,'0')}</span><span class="score">${v.score}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="why"><b>选择理由</b><br>${whyHtml}</div><div class="scoreline">${parts.length?parts.join(' + ')+' = '+v.score:'0'}</div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div>${newsLine(c.name)}<div class="replayline">${replayHtml}</div></article>`;
   }).join('');
 }
 (function(){
   const btn=$('refresh');let busy=false;
   async function load(){ if(busy)return;busy=true;btn.disabled=true;btn.textContent='刷新中…';$('status').hidden=true;
-    try{const r=await fetch('charts_data.json?t='+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();render(d);}
+    try{const r=await fetch('charts_data.json?t='+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
+      try{const nr=await fetch('intel_data.json?t='+Date.now());if(nr.ok)NEWS=await nr.json();}catch(e){}
+      render(d);}
     catch(e){$('status').hidden=false;$('status').className='status err';$('status').textContent='加载失败：'+e.message+'。旧数据不会保留在页面上，稍后重试。';$('app').innerHTML='<div class="empty">charts_data.json 读取失败。</div>';}
     finally{busy=false;btn.disabled=false;btn.textContent='刷新';}
   }
