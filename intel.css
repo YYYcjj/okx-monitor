@@ -168,3 +168,8 @@ body.intel-body a.btn { text-decoration: none; }
 .candidate .cand-tech { margin-top: 8px; padding: 7px 8px; border: 1px solid #173047; border-radius: 6px; background: #07101a; color: #b2c8dd; font-size: 10px; line-height: 1.6; }
 .candidate .cand-tech b { color: var(--accent); }
 .candidate .cand-tech.dim { color: var(--faint); }
+
+.intel-combo { margin: 0 0 13px; padding: 9px 12px; border: 1px solid #2a3c54; border-radius: 8px; background: #0a1420; color: #c7d7e8; font-size: 11px; line-height: 1.7; }
+.intel-combo b { color: #f5c65b; }
+.intel-combo.off { border-color: #263548; color: #8fa2b9; }
+.intel-combo.off b { color: #a9bdd2; }

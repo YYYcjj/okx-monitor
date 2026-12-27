@@ -101,6 +101,26 @@
     return recency * (0.4 + cat + (BIAS_WEIGHT[it.bias] || 0));
   }
 
+  function renderIntelConclusion(rows) {
+    const el = $('intelConclusion');
+    if (!el) return;
+    const names = (rows || []).map((c) => c.sym).join(' / ') || '—';
+    if (!techMap) { el.textContent = '今日共振：技术面数据加载中… · 消息面Top3 ' + names; return; }
+    const tv = Array.from(techMap.values()).filter((c) => c.v2);
+    const signals = tv.filter((c) => c.v2.signal);
+    const res = (rows || []).filter((c) => {
+      const t = techMap.get(c.sym);
+      const bias = c.pos > c.neg ? 1 : (c.neg > c.pos ? -1 : 0);
+      return t && t.v2.signal && t.v2.dir === bias;
+    });
+    let text = '<b>今日' + (res.length ? '共振：' + res.length : '无共振') + '</b>';
+    text += ' · 消息面Top3 ' + esc(names);
+    text += ' · 技术面确认信号 ' + signals.length + ' 个';
+    if (!res.length) text += ' · 当前消息面仅作为观察，不等于可执行推荐';
+    el.innerHTML = text;
+    el.classList.toggle('off', !res.length);
+  }
+
   function renderCandidates() {
     const el = $('candidateBoard');
     const items = (data.news && data.news.items) || [];
@@ -127,7 +147,7 @@
     }
     rows.sort((a, b) => b.score - a.score);
     rows = rows.slice(0, CANDIDATE_LIMIT);
-    if (!rows.length) { el.innerHTML = '<div class="intel-empty">新闻里没有可识别的多源候选。</div>'; return; }
+    if (!rows.length) { el.innerHTML = '<div class="intel-empty">新闻里没有可识别的多源候选。</div>'; renderIntelConclusion(rows); return; }
     for (const c of rows) {
       c.hc = { long: 0, short: 0, mixed: 0, neutral: 0 };
       for (const a of c.articles) { a.h = horizonOf(a.it); c.hc[a.h] += 1; }
@@ -159,6 +179,7 @@
         (ru ? '<a class="cand-tag replay-link" href="' + esc(ru) + '" target="_blank" rel="noopener">回放模拟 →</a>' : '<span class="cand-tag dim">本地回放未收录</span>') +
         '</article>';
     }).join('');
+    renderIntelConclusion(rows);
   }
 
   function renderFearGreed() {
