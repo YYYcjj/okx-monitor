@@ -27,6 +27,7 @@ import json
 import os
 import time
 from datetime import datetime, timezone, timedelta
+from decimal import Decimal, InvalidOperation
 
 import requests
 
@@ -45,6 +46,7 @@ from v2_metrics import evaluate_v2
 
 FIXED = ["ORDI", "PUMP", "HUMA", "WLD", "APR", "BTC", "APT"]   # 固定监控币
 SCAN_TOP = 50           # 热门币种：24h USDT 成交额前 N（仅 instCategory=1 加密币）
+MAX_PRICE_DECIMALS = 6   # 价格小数位超过6位的币不选（如 PEPE 0.0000038783）
 BARS = 90               # 每个周期取多少根（够指标预热 + 看图）
 EXCL = ("BRL", "EUR", "TRY", "DAI", "USDC", "RUB")
 LIM = {"1D": BARS, "4H": BARS, "1H": BARS, "15m": BARS}
@@ -126,6 +128,7 @@ def pick_coins():
     严格不加入固定监控/当日已推送的场外币；只从这 N 个里面选。
     instCategory=1 是加密币；3=代币化股票，4=大宗商品，排除。
     成交额 = volCcy24h（币本位成交量） * last（USDT 价）。
+    再剔除当前 last 价小数位 > MAX_PRICE_DECIMALS 的币。
     """
     try:
         r = requests.get(f"{OKX}/api/v5/market/tickers",
@@ -147,18 +150,32 @@ def pick_coins():
         if not cat:
             raise RuntimeError("instruments empty; refuse to guess crypto vs tokenized stock")
         items = []
+        decimal_excluded = []
         for t in tickers:
             iid = t.get("instId", "")
             if not iid.endswith("-USDT-SWAP") or cat.get(iid) != "1" or any(x in iid for x in EXCL):
                 continue
             try:
                 q = float(t.get("volCcy24h", 0)) * float(t.get("last", 0))
-            except Exception:
+                d = Decimal(str(t.get("last", "0"))).normalize()
+                places = max(0, -d.as_tuple().exponent)
+            except (Exception, InvalidOperation):
                 q = 0.0
-            items.append((iid, q))
+                places = 99
+            items.append((iid, q, places, str(t.get("last", ""))))
         items.sort(key=lambda x: -x[1])
-        order = [inst.replace("-USDT-SWAP", "") for inst, _ in items[:SCAN_TOP]]
-        print("hot top", SCAN_TOP, "by 24h USDT turnover:", ", ".join(order[:12]), "...", flush=True)
+        # 先取成交额前50，再剔除其中价格小数位>6的币；不向后补位。
+        top = items[:SCAN_TOP]
+        order = []
+        for inst, _, places, last in top:
+            if places > MAX_PRICE_DECIMALS:
+                decimal_excluded.append((inst.replace("-USDT-SWAP", ""), places, last))
+            else:
+                order.append(inst.replace("-USDT-SWAP", ""))
+        if decimal_excluded:
+            print("excluded from hot top50: price decimals >", MAX_PRICE_DECIMALS, ":", decimal_excluded, flush=True)
+        print("hot top", SCAN_TOP, "by 24h USDT turnover, price decimals <=", MAX_PRICE_DECIMALS, ":",
+              ", ".join(order[:12]), "...", flush=True)
         return order
     except Exception as e:
         print("pick_coins failed:", type(e).__name__, e)
@@ -293,7 +310,7 @@ def main():
         "generated_at": datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M CST"),
         "pushed_today": pushed,
         "fixed": FIXED,
-        "universe": {"label": "OKX USDT永续加密币 · 24h USDT成交额热门前50", "scan_top": SCAN_TOP, "category": "instCategory=1", "manually_added": False},
+        "universe": {"label": "OKX USDT永续加密币 · 24h USDT成交额热门前50", "scan_top": SCAN_TOP, "category": "instCategory=1", "max_price_decimals": MAX_PRICE_DECIMALS, "manually_added": False},
         "params": {"ADX": ADX_THRESHOLD,
                    "ATR": [ATR_MIN_RATIO * 100, ATR_MAX_RATIO * 100],
                    "SRSI": [SRSI_LOW, SRSI_HIGH],          # ④ 反向极值判据（图上 20/80 虚线也是它）

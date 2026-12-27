@@ -212,3 +212,9 @@ python strategy_engine.py --loop --interval 900
 
 - `build_chart_data.py` 的 `SCAN_TOP` 改为50。严格取 OKX USDT永续加密币（`instCategory=1`）按24h USDT成交额(volCcy24h×last)排序的前50；剔除代币化股票/商品/法币，不再自动加入固定监控/当日已推送的场外币。
 - `charts_data.json` 加 `universe` 元数据；页面扫描范围显示「热门Top50 · N个通过」，说明里写明口径。
+
+
+### 2026-12-27：技术面剔除价格小数位超过6位的币
+
+- 在热门前50里再剔除 last 价格小数位 >6 的币（当前如 PEPE 0.0000038783）。
+- `build_chart_data.py` 增加 `MAX_PRICE_DECIMALS=6`；`universe` 元数据标明 max_price_decimals。
