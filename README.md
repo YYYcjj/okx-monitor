@@ -218,3 +218,9 @@ python strategy_engine.py --loop --interval 900
 
 - 在热门前50里再剔除 last 价格小数位 >6 的币（当前如 PEPE 0.0000038783）。
 - `build_chart_data.py` 增加 `MAX_PRICE_DECIMALS=6`；`universe` 元数据标明 max_price_decimals。
+
+### 2026-12-27：回放数据改用 OKX 热门Top50
+
+- 回放本地数据采用与 v2 技术面相同的 OKX USDT永续数据：热门Top50（价格小数位>6剔除后48个）的15m/1h/4h/1d全部重拉；15m 9000根、1h 2500根、4h 700根、1d 150根。
+- 原有 Binance 文件备份在工作区 `mtf_binance_backup_20261227/`；回放品种数187。
+- `REPLAY_SYMBOLS` 白名单同步更新到187，LIT/ONDO/TAO 等当前Top3现在都可从技术面/消息面直接进入回放。
