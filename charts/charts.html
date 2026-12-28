@@ -46,8 +46,8 @@ html.embed .top{display:none}html.embed .wrap{padding-top:8px}
   <div class="confirmedbar" id="confirmedbar" hidden></div>
   <div class="status" id="status" hidden></div>
   <div class="grid" id="app"><div class="empty">读取 charts_data.json…</div></div>
-  <details class="explain"><summary>评分与状态说明</summary><b>币种范围：</b>OKX USDT永续加密币，按24h USDT成交额排序，只取热门前50；再剔除价格小数位超过6位的币。不加固定监控或当日推送的场外币，剔除代币化股票/商品/法币。<br><b>分数怎么来：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。满分100。它只是“v2准备程度”的排序分，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
-  <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 排序：消息面同向支持 → 中性/无覆盖 → 反向削弱，同层有回放优先 → v2分数 · 同分并列 · 未确认仅观察</span></div>
+  <details class="explain"><summary>评分与状态说明</summary><b>币种范围：</b>OKX USDT永续加密币，按24h USDT成交额排序，只取热门前50；再剔除价格小数位超过6位的币。不加固定监控或当日推送的场外币，剔除代币化股票/商品/法币。<br><b>v2准备度（0–100）：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。<br><b>综合推荐分：</b>v2准备度 + 消息面调整（同向支持 +20 / 中性或未覆盖 0 / 反向削弱 −20）+ 本地回放可用 +5。只用于排序，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
+  <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 综合推荐分 = v2准备度 + 消息面调整(+20/−20) + 回放(+5) · 同分并列 · 未确认仅观察</span></div>
 </div>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -155,10 +155,15 @@ function renderConclusion(coins,top){
 
 function render(d){
   const newsStats=newsTickerStats();
-  const priority=(c)=>newsPriority(c,newsStats);
-  const replayFlag=(c)=>replayUrl(c.name)?1:0;
-  const coins=(d.coins||[]).filter(c=>c.v2).slice().sort((a,b)=>priority(b)-priority(a)||replayFlag(b)-replayFlag(a)||(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
+  const coins=(d.coins||[]).filter(c=>c.v2).slice();
+  for (const c of coins) {
+    c.scoreNews = newsPriority(c,newsStats)*20;
+    c.scoreReplay = replayUrl(c.name)?5:0;
+    c.rankScore = c.v2.score + c.scoreNews + c.scoreReplay;
+  }
+  coins.sort((a,b)=>b.rankScore-a.rankScore||(newsPriority(b,newsStats)-newsPriority(a,newsStats))||(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
   const top=coins.slice(0,3);
+  const rankFor=(c)=>{const n=1+top.filter(x=>x.rankScore>c.rankScore).length;return top.filter(x=>x.rankScore===c.rankScore).length>1?'并列 #'+n:'#'+String(n).padStart(2,'0');};
   $('scanmeta').textContent=`热门Top50 · ${d.coins.length} 个通过 · ${d.generated_at||'—'} · v2`;
   $('gen').textContent='数据生成 '+(d.generated_at||'—')+' · 刷新页面取最新';
   $('coverage').textContent=`候选池 ${coins.length} 个 · 方向门通过 ${coins.filter(c=>c.v2.dir).length} · 当前完整信号 ${coins.filter(c=>c.v2.signal).length} · 只显示前3`;
@@ -177,7 +182,7 @@ function render(d){
     if(v.zoneGapPct!=null&&v.zoneGapPct<=2){why.push('距4h区 '+v.zoneGapPct+'%');parts.push('4h区15');}
     if(v.signal){why.push('1h回踩确认');parts.push('确认15');}
     const whyHtml=why.length?why.map(x=>'· '+esc(x)).join('<br>'):'方向门未通过';
-    return `<article class="card ${v.signal?'signal':''}"><span class="rank">${top.filter(x=>x.v2.score===v.score).length>1?'并列 #'+(1+top.filter(x=>x.v2.score>v.score).length):'#'+String(1+top.filter(x=>x.v2.score>v.score).length).padStart(2,'0')}</span><span class="score">${v.score}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="why"><b>选择理由</b><br>${whyHtml}</div><div class="scoreline">${parts.length?parts.join(' + ')+' = '+v.score:'0'}</div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div>${newsLine(c.name,dir)}<div class="replayline">${replayHtml}</div></article>`;
+    return `<article class="card ${v.signal?'signal':''}"><span class="rank">${rankFor(c)}</span><span class="score" title="综合推荐分">${c.rankScore}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)} · v2准备度 ${v.score}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="why"><b>选择理由</b><br>${whyHtml}</div><div class="scoreline">v2：${parts.length?parts.join(' + ')+' = '+v.score:'0'}<br>消息 ${c.scoreNews>=0?'+':'−'}${Math.abs(c.scoreNews)} · 回放 +${c.scoreReplay} → <b>综合 ${c.rankScore}</b></div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div>${newsLine(c.name,dir)}<div class="replayline">${replayHtml}</div></article>`;
   }).join('');
 }
 (function(){
