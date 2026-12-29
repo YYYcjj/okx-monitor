@@ -51,3 +51,24 @@ jobs:
           if data.get('code') != 200:
               raise SystemExit('PushPlus failed: ' + raw[:300])
           PY
+
+      - name: Wait for delivery callback
+        if: github.event.inputs.callback_url != ''
+        env:
+          CALLBACK_URL: ${{ github.event.inputs.callback_url || '' }}
+        run: |
+          python3 - <<'PY'
+          import os, time, json, urllib.request
+          url = os.environ['CALLBACK_URL'].replace('https://webhook.site/', 'https://webhook.site/token/').rstrip('/') + '/requests'
+          for i in range(8):
+              time.sleep(5)
+              try:
+                  with urllib.request.urlopen(url, timeout=20) as r:
+                      data = json.loads(r.read().decode())
+                  print('callbacks', i, data.get('total'))
+                  if data.get('total'):
+                      print(json.dumps(data.get('data', [])[:2], ensure_ascii=False)[:3000])
+                      break
+              except Exception as e:
+                  print('callback poll error', type(e).__name__, str(e)[:200])
+          PY
