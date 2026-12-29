@@ -54,29 +54,34 @@ def _utc(ts):
 
 
 # ── OKX 行情 ──────────────────────────────────────────────────────────────────
-def _request(path, params, timeout=15):
+def _request(path, params, timeout=15, rounds=4):
+    """直连（云端）优先，失败/限流时整轮重试；本机测试失败时回退本地代理。"""
     global _proxy
     order = ([_proxy] if _proxy is not None else []) + [p for p in PROXIES if p != _proxy]
-    err = None
-    for px in order:
-        try:
-            s = requests.Session()
-            s.trust_env = False
-            if px:
-                s.proxies = {"http": px, "https": px}
-            r = s.get(OKX + path, params=params, timeout=timeout)
-            if r.status_code == 429:
-                time.sleep(1.2)
-                continue
-            d = r.json()
-            if str(d.get("code")) != "0":
-                err = f"code={d.get('code')} msg={d.get('msg')}"
-                continue
-            _proxy = px
-            return d.get("data") or []
-        except Exception as e:  # noqa: BLE001
-            err = f"{type(e).__name__}: {e}"
-    raise RuntimeError(f"OKX {path} failed: {err}")
+    errs = []
+    for attempt in range(rounds):
+        for px in order:
+            try:
+                s = requests.Session()
+                s.trust_env = False
+                if px:
+                    s.proxies = {"http": px, "https": px}
+                r = s.get(OKX + path, params=params, timeout=timeout)
+                if r.status_code == 429:
+                    errs.append(f"{px or 'direct'}: HTTP 429")
+                    continue
+                d = r.json()
+                if str(d.get("code")) != "0":
+                    errs.append(f"{px or 'direct'}: code={d.get('code')} msg={d.get('msg')}")
+                    if str(d.get("code")) in ("50011", "50013"):
+                        time.sleep(2.0)
+                    continue
+                _proxy = px
+                return d.get("data") or []
+            except Exception as e:  # noqa: BLE001
+                errs.append(f"{px or 'direct'}: {type(e).__name__}: {str(e)[:100]}")
+        time.sleep(1.5 + attempt * 1.5)
+    raise RuntimeError(f"OKX {path} failed after {rounds} tries: " + " | ".join(errs[-10:]))
 
 
 def fetch_candles(inst, bar, want):
@@ -527,5 +532,18 @@ def step(allow_entry=True, max_entry_delay_min=60.0):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "step"
     if cmd == "step":
-        sys.exit(step(max_entry_delay_min=60.0 if "--late-ok" in sys.argv else 10.0))
+        try:
+            rc = step(max_entry_delay_min=60.0 if "--late-ok" in sys.argv else 10.0)
+            ef = Path(__file__).resolve().parent / "paper_v4" / "last_error.log"
+            if ef.exists():
+                ef.unlink()
+            sys.exit(rc)
+        except Exception:  # noqa: BLE001
+            import traceback
+            tb = traceback.format_exc()
+            d = Path(__file__).resolve().parent / "paper_v4"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "last_error.log").write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n" + tb)
+            print(tb)
+            sys.exit(1)
     print(__doc__)
