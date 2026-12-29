@@ -1,138 +1,138 @@
 {
- "ts": "2026-12-30 02:02:14",
- "bar_ts": 1798563600,
- "delay_min": 2.25,
+ "ts": "2026-12-30 03:02:13",
+ "bar_ts": 1798567200,
+ "delay_min": 2.23,
  "summary": {
   "BTC": {
-   "bar_ts": 1798563600,
-   "price": 48034.6,
+   "bar_ts": 1798567200,
+   "price": 47949.0,
    "gate": 0,
    "long": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 0.8050991405486482,
+    "vol_ratio": 1.324482804357024,
     "exit_streak": 0
    },
    "short": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 0.8050991405486482,
+    "vol_ratio": 1.324482804357024,
     "exit_streak": 0
    }
   },
   "ETH": {
-   "bar_ts": 1798563600,
-   "price": 1533.01,
+   "bar_ts": 1798567200,
+   "price": 1533.06,
    "gate": 0,
    "long": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 0.9324430907803625,
+    "vol_ratio": 0.978249402199054,
     "exit_streak": 0
    },
    "short": {
     "signal": false,
-    "loc": true,
-    "depth_atr": 1.7773344014301171,
-    "vol_ratio": 0.9324430907803625,
+    "loc": false,
+    "depth_atr": null,
+    "vol_ratio": 0.978249402199054,
     "exit_streak": 0
    }
   },
   "SOL": {
-   "bar_ts": 1798563600,
-   "price": 59.06,
+   "bar_ts": 1798567200,
+   "price": 59.16,
    "gate": 0,
    "long": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 1.248313564549665,
+    "vol_ratio": 1.5415588534001168,
     "exit_streak": 0
    },
    "short": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 1.248313564549665,
+    "vol_ratio": 1.5415588534001168,
     "exit_streak": 0
    }
   },
   "ZEC": {
-   "bar_ts": 1798563600,
-   "price": 861.4,
+   "bar_ts": 1798567200,
+   "price": 853.7,
    "gate": 0,
    "long": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 1.7019250483488015,
+    "vol_ratio": 1.9135253427085497,
     "exit_streak": 0
    },
    "short": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 1.7019250483488015,
-    "exit_streak": 2
+    "vol_ratio": 1.9135253427085497,
+    "exit_streak": 0
    }
   },
   "XRP": {
-   "bar_ts": 1798563600,
-   "price": 0.7462,
+   "bar_ts": 1798567200,
+   "price": 0.7476,
    "gate": 0,
    "long": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 0.9836993152846625,
+    "vol_ratio": 1.063337799548934,
     "exit_streak": 0
    },
    "short": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 0.9836993152846625,
+    "vol_ratio": 1.063337799548934,
     "exit_streak": 0
    }
   },
   "NEAR": {
-   "bar_ts": 1798563600,
-   "price": 2.269,
+   "bar_ts": 1798567200,
+   "price": 2.275,
    "gate": -1,
    "long": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 2.6782960449921207,
+    "vol_ratio": 1.8268374929200737,
     "exit_streak": 0
    },
    "short": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 2.6782960449921207,
+    "vol_ratio": 1.8268374929200737,
     "exit_streak": 0
    }
   },
   "TRX": {
-   "bar_ts": 1798563600,
-   "price": 0.28661,
+   "bar_ts": 1798567200,
+   "price": 0.28666,
    "gate": 0,
    "long": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 0.38301529629417713,
+    "vol_ratio": 0.7091535141628867,
     "exit_streak": 0
    },
    "short": {
     "signal": false,
     "loc": false,
     "depth_atr": null,
-    "vol_ratio": 0.38301529629417713,
+    "vol_ratio": 0.7091535141628867,
     "exit_streak": 0
    }
   }
