@@ -11,6 +11,7 @@
   const CAT_WEIGHT = { etf: 0.9, macro: 0.5, regulation: 0.4, exchange: 0.3, risk: -1.0, project: 0.5, market: 0.1 };
   const BIAS_WEIGHT = { positive: 0.25, negative: -0.25, neutral: 0 };
   const CANDIDATE_LIMIT = 3;
+  const BACKTEST_POSITIVE = new Set(["BTC", "ETH", "NEAR", "SOL", "TRX", "XRP", "ZEC"]);
 
   const HORIZON_LABEL = { long: '长期', short: '短期', mixed: '长短混合', neutral: '未定' };
   const LONG_HINT = /\b(approv\w*|adopt\w*|partnership|integrat\w*|mainnet|upgrade\w*|quantum|tokeniz\w*|rwa|stablecoin|treasury|reserve|custody|buyback|burn\w*|governance|institutional|regulat\w*|lawsuit|court|license|policy|bill|framework|rollout|invest\w*|acqui\w*)\b/i;
@@ -140,6 +141,7 @@
     }
     let rows = [];
     for (const c of map.values()) {
+      if (!BACKTEST_POSITIVE.has(c.sym)) continue;
       if (c.articles.length < 3 || c.sources.size < 2) continue;
       c.score *= 0.75 + 0.3 * Math.log(1 + c.sources.size);
       c.articles.sort((a, b) => b.s - a.s || b.it.time - a.it.time);

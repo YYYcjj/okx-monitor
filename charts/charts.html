@@ -46,12 +46,13 @@ html.embed .top{display:none}html.embed .wrap{padding-top:8px}
   <div class="confirmedbar" id="confirmedbar" hidden></div>
   <div class="status" id="status" hidden></div>
   <div class="grid" id="app"><div class="empty">读取 charts_data.json…</div></div>
-  <details class="explain"><summary>评分与状态说明</summary><b>币种范围：</b>OKX USDT永续加密币，按24h USDT成交额排序，只取热门前50；再剔除价格小数位超过6位的币。不加固定监控或当日推送的场外币，剔除代币化股票/商品/法币。<br><b>v2准备度（0–100）：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。<br><b>综合推荐分：</b>v2准备度 + 消息面调整（同向支持 +20 / 中性或未覆盖 0 / 反向削弱 −20）+ 本地回放可用 +5。只用于排序，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
+  <details class="explain"><summary>评分与状态说明</summary><b>币种范围：</b>OKX USDT永续加密币，按24h USDT成交额排序，只取热门前50；再剔除价格小数位超过6位的币。只保留逐币v2回测累计盈亏>0的7币：BTC/ETH/NEAR/SOL/TRX/XRP/ZEC。不加固定监控或当日推送的场外币，剔除代币化股票/商品/法币。<br><b>v2准备度（0–100）：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。<br><b>综合推荐分：</b>v2准备度 + 消息面调整（同向支持 +20 / 中性或未覆盖 0 / 反向削弱 −20）+ 本地回放可用 +5。只用于排序，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
   <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 综合推荐分 = v2准备度 + 消息面调整(+20/−20) + 回放(+5) · 同分并列 · 未确认仅观察</span></div>
 </div>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const REPLAY_SYMBOLS = new Set(["BTCUSDT","ZECUSDT","ETHUSDT","TAOUSDT","BNBUSDT","OKBUSDT","HYPEUSDT","RIVERUSDT","SOLUSDT","TRUMPUSDT","BCHUSDT","STRKUSDT","FILUSDT","VVVUSDT","AAVEUSDT","BTWUSDT","WLDUSDT","EDENUSDT","UUSDT","MEUSDT","SHELLUSDT","UNIUSDT","TRXUSDT","SUIUSDT","PEPEUSDT","LITUSDT","ALGOUSDT","XLMUSDT","LTCUSDT","INITUSDT","SYNUSDT","WOOUSDT","RWUSDUSDT","BARDUSDT","LINKUSDT","AVAXUSDT","PIEVERSEUSDT","MONUSDT","MOVEUSDT","BABYUSDT","PORTALUSDT","FETUSDT","FFUSDT","DOTUSDT","MMTUSDT","APEUSDT","COREUSDT","UMAUSDT","MARSCOINUSDT","KITEUSDT","HBARUSDT","INJUSDT","BLURUSDT","PIUSDT","ZROUSDT","JTOUSDT","APTUSDT","BREVUSDT","GRAMUSDT","ALLOUSDT","1000CHEEMSUSDT","AEROUSDT","ICPUSDT","QNTUSDT","SKLUSDT","NEARUSDT","NMRUSDT","HEMIUSDT","WLFIUSDT","SENTUSDT","TIAUSDT","SAPIENUSDT","BERAUSDT","HEIUSDT","ACTUSDT","LUMIAUSDT","ASTERUSDT","MEMEUSDT","PENGUUSDT","POLUSDT","ENAUSDT","BIGTIMEUSDT","MOVRUSDT","RENDERUSDT","OPUSDT","JSTUSDT","KAVAUSDT","DASHUSDT","WBTCUSDT","PROMUSDT","API3USDT","NOMUSDT","OPNUSDT","ZAMAUSDT","WETUSDT","IOTXUSDT","ETHFIUSDT","JUPUSDT","ESPUSDT","SAHARAUSDT","CAKEUSDT","USELESSUSDT","SEIUSDT","NXPCUSDT","ONDOUSDT","CRVUSDT","NIGHTUSDT","ATOMUSDT","LUNCUSDT","WUSDT","EULUSDT","NILUSDT","FOGOUSDT","ARBUSDT","XRPUSDT","BIOUSDT","BICOUSDT","ATUSDT","PONSUSDT","HOMEUSDT","BATUSDT","GMTUSDT","OUSDT","XPLUSDT","RECALLUSDT","ORDIUSDT","CCUSDT","GALAUSDT","UPUSDT","HUMAUSDT","LABUSDT","CNPYUSDT","SANDUSDT","SLXUSDT","2ZUSDT","AEONUSDT","PEOPLEUSDT","APRUSDT","RESOLVUSDT","CHZUSDT","ADAUSDT","ORDERUSDT","AIXBTUSDT","GRTUSDT","CAPUSDT","CHIPUSDT","DOGEUSDT","ZILUSDT","ZKUSDT","PIPPINUSDT","PLUMEUSDT","HUSDT","PUMPUSDT","ZORAUSDT","ANIMEUSDT","AKEUSDT","NOTUSDT","RLSUSDT","SPKUSDT","IRYSUSDT","AIUSDT","ONEUSDT","ROBOUSDT","HMSTRUSDT","KATUSDT","BILLUSDT","CPUSDT","AZTECUSDT","OLUSDT","SPACEUSDT","FUSDT","LINEAUSDT","RSRUSDT","TRIAUSDT","OFCUSDT","ATHUSDT","BOMEUSDT","JCTUSDT","DOODUSDT","MEWUSDT","IOSTUSDT","NEIROUSDT","TURBOUSDT","BONKUSDT","SHIBUSDT","FLOKIUSDT","SATSUSDT"]);
+  const BACKTEST_POSITIVE = new Set(["BTC","ETH","NEAR","SOL","TRX","XRP","ZEC"]);
   const REPLAY_BASE = 'http://127.0.0.1:8765/';
   function replayUrl(sym) {
     let s = String(sym || '').trim().toUpperCase().replace(/-/g, '');
@@ -121,6 +122,7 @@ function newsCandidatesNow(){
   }
   const rows=[];
   for(const c of map.values()){
+    if(!BACKTEST_POSITIVE.has(c.sym))continue;
     if(c.articles<3||c.sources.size<2)continue;
     c.score*=0.75+0.3*Math.log(1+c.sources.size);
     rows.push(c);
@@ -155,7 +157,7 @@ function renderConclusion(coins,top){
 
 function render(d){
   const newsStats=newsTickerStats();
-  const coins=(d.coins||[]).filter(c=>c.v2).slice();
+  const coins=(d.coins||[]).filter(c=>c.v2&&BACKTEST_POSITIVE.has(c.name)).slice();
   for (const c of coins) {
     c.scoreNews = newsPriority(c,newsStats)*20;
     c.scoreReplay = replayUrl(c.name)?5:0;
@@ -164,9 +166,9 @@ function render(d){
   coins.sort((a,b)=>b.rankScore-a.rankScore||(newsPriority(b,newsStats)-newsPriority(a,newsStats))||(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
   const top=coins.slice(0,3);
   const rankFor=(c)=>{const n=1+top.filter(x=>x.rankScore>c.rankScore).length;return top.filter(x=>x.rankScore===c.rankScore).length>1?'并列 #'+n:'#'+String(n).padStart(2,'0');};
-  $('scanmeta').textContent=`热门Top50 · ${d.coins.length} 个通过 · ${d.generated_at||'—'} · v2`;
+  $('scanmeta').textContent=`热门Top50 · ${d.coins.length} 个 · 回测正 ${coins.length} 个 · ${d.generated_at||'—'} · v2`;
   $('gen').textContent='数据生成 '+(d.generated_at||'—')+' · 刷新页面取最新';
-  $('coverage').textContent=`候选池 ${coins.length} 个 · 方向门通过 ${coins.filter(c=>c.v2.dir).length} · 当前完整信号 ${coins.filter(c=>c.v2.signal).length} · 只显示前3`;
+  $('coverage').textContent=`回测正候选池 ${coins.length} 个 · 方向门通过 ${coins.filter(c=>c.v2.dir).length} · 当前完整信号 ${coins.filter(c=>c.v2.signal).length} · 只显示前3`;
   if(!top.length){$('app').innerHTML='<div class="empty">还没有v2字段，等下一次数据生成。</div>'; return;}
   renderConclusion(coins,top);
   $('app').innerHTML=top.map((c,i)=>{
