@@ -7,7 +7,9 @@
 from __future__ import annotations
 
 import html
+import gzip
 import json
+import os
 import re
 import sys
 import time
@@ -18,6 +20,8 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import requests
+
+from news_scoring import analyze_news
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36"
 OUT = Path(__file__).resolve().parent / "intel_data.json"
@@ -226,6 +230,24 @@ def build_calendar():
     return out
 
 
+def save_daily_snapshot(data):
+    """Keep one news snapshot per CST day for later forward validation."""
+    if os.environ.get("NEWS_ARCHIVE", "1") == "0":
+        return None
+    cst = timezone(timedelta(hours=8))
+    day = datetime.fromtimestamp(int(data["generatedAt"]), cst).strftime("%Y-%m-%d")
+    history = Path(__file__).resolve().parent / "news_history"
+    history.mkdir(exist_ok=True)
+    out = history / f"{day}.json.gz"
+    if out.exists():
+        return out
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_bytes(gzip.compress(raw, mtime=0))
+    tmp.replace(out)
+    return out
+
+
 def main():
     now = datetime.now(timezone.utc)
     items, errors = build_news(now)
@@ -257,13 +279,16 @@ def main():
             "news": {"ok": True, "items": items, "errors": errors},
             "summary": summary, "fearGreed": soft(build_fng),
             "calendar": soft(build_calendar)}
+    data["analysis"] = analyze_news(items, data["generatedAt"])
+    snapshot = save_daily_snapshot(data)
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(OUT)
     print(f"intel_data.json: {len(items)} news, {len(summary['sources'])} sources, "
           f"{summary['sources']} , fng={data['fearGreed'].get('ok')}, calendar="
           f"{'ok' if isinstance(data['calendar'], list) else data['calendar'].get('error')}, "
-          f"errors={errors}")
+          f"candidates={[(c['sym'], c['direction'], c['strength']) for c in data['analysis']['candidates']]}, "
+          f"archive={snapshot}, errors={errors}")
 
 
 if __name__ == "__main__":

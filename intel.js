@@ -8,23 +8,6 @@
     risk: '黑客/风险', project: '项目/升级', market: '市场价格'
   };
   const BIAS_LABEL = { positive: '利好', negative: '利空', neutral: '中性' };
-  const CAT_WEIGHT = { etf: 0.9, macro: 0.5, regulation: 0.4, exchange: 0.3, risk: -1.0, project: 0.5, market: 0.1 };
-  const BIAS_WEIGHT = { positive: 0.25, negative: -0.25, neutral: 0 };
-  const CANDIDATE_LIMIT = 3;
-  const BACKTEST_POSITIVE = new Set(["BTC", "ETH", "NEAR", "SOL", "TRX", "XRP", "ZEC"]);
-
-  const HORIZON_LABEL = { long: '长期', short: '短期', mixed: '长短混合', neutral: '未定' };
-  const LONG_HINT = /\b(approv\w*|adopt\w*|partnership|integrat\w*|mainnet|upgrade\w*|quantum|tokeniz\w*|rwa|stablecoin|treasury|reserve|custody|buyback|burn\w*|governance|institutional|regulat\w*|lawsuit|court|license|policy|bill|framework|rollout|invest\w*|acqui\w*)\b/i;
-  const SHORT_HINT = /\b(price|rally\w*|surge\w*|jump\w*|spike\w*|crash\w*|plunge\w*|drop\w*|fall\w*|fell|rose|rises?|taps?|reclaim\w*|breakout|support|resistance|target|liquidat\w*|open interest|oi|inflow\w*|outflow\w*|flows?|weekly|daily|today|session|intraday|hourly|minutes|forecast|prediction|outlook|analysis|technical|options|expiry|holiday|christmas|santa|week)\b/i;
-  function horizonOf(it) {
-    const t = it.title || '';
-    const l = (t.match(LONG_HINT) || []).length;
-    const s = (t.match(SHORT_HINT) || []).length;
-    if (l > s) return 'long';
-    if (s > l) return 'short';
-    if (l && s) return 'mixed';
-    return 'neutral';
-  }
   function dirText(d) { return d === 1 ? '多' : (d === -1 ? '空' : '—'); }
   const REPLAY_SYMBOLS = new Set(["BTCUSDT","ZECUSDT","ETHUSDT","TAOUSDT","BNBUSDT","OKBUSDT","HYPEUSDT","RIVERUSDT","SOLUSDT","TRUMPUSDT","BCHUSDT","STRKUSDT","FILUSDT","VVVUSDT","AAVEUSDT","BTWUSDT","WLDUSDT","EDENUSDT","UUSDT","MEUSDT","SHELLUSDT","UNIUSDT","TRXUSDT","SUIUSDT","PEPEUSDT","LITUSDT","ALGOUSDT","XLMUSDT","LTCUSDT","INITUSDT","SYNUSDT","WOOUSDT","RWUSDUSDT","BARDUSDT","LINKUSDT","AVAXUSDT","PIEVERSEUSDT","MONUSDT","MOVEUSDT","BABYUSDT","PORTALUSDT","FETUSDT","FFUSDT","DOTUSDT","MMTUSDT","APEUSDT","COREUSDT","UMAUSDT","MARSCOINUSDT","KITEUSDT","HBARUSDT","INJUSDT","BLURUSDT","PIUSDT","ZROUSDT","JTOUSDT","APTUSDT","BREVUSDT","GRAMUSDT","ALLOUSDT","1000CHEEMSUSDT","AEROUSDT","ICPUSDT","QNTUSDT","SKLUSDT","NEARUSDT","NMRUSDT","HEMIUSDT","WLFIUSDT","SENTUSDT","TIAUSDT","SAPIENUSDT","BERAUSDT","HEIUSDT","ACTUSDT","LUMIAUSDT","ASTERUSDT","MEMEUSDT","PENGUUSDT","POLUSDT","ENAUSDT","BIGTIMEUSDT","MOVRUSDT","RENDERUSDT","OPUSDT","JSTUSDT","KAVAUSDT","DASHUSDT","WBTCUSDT","PROMUSDT","API3USDT","NOMUSDT","OPNUSDT","ZAMAUSDT","WETUSDT","IOTXUSDT","ETHFIUSDT","JUPUSDT","ESPUSDT","SAHARAUSDT","CAKEUSDT","USELESSUSDT","SEIUSDT","NXPCUSDT","ONDOUSDT","CRVUSDT","NIGHTUSDT","ATOMUSDT","LUNCUSDT","WUSDT","EULUSDT","NILUSDT","FOGOUSDT","ARBUSDT","XRPUSDT","BIOUSDT","BICOUSDT","ATUSDT","PONSUSDT","HOMEUSDT","BATUSDT","GMTUSDT","OUSDT","XPLUSDT","RECALLUSDT","ORDIUSDT","CCUSDT","GALAUSDT","UPUSDT","HUMAUSDT","LABUSDT","CNPYUSDT","SANDUSDT","SLXUSDT","2ZUSDT","AEONUSDT","PEOPLEUSDT","APRUSDT","RESOLVUSDT","CHZUSDT","ADAUSDT","ORDERUSDT","AIXBTUSDT","GRTUSDT","CAPUSDT","CHIPUSDT","DOGEUSDT","ZILUSDT","ZKUSDT","PIPPINUSDT","PLUMEUSDT","HUSDT","PUMPUSDT","ZORAUSDT","ANIMEUSDT","AKEUSDT","NOTUSDT","RLSUSDT","SPKUSDT","IRYSUSDT","AIUSDT","ONEUSDT","ROBOUSDT","HMSTRUSDT","KATUSDT","BILLUSDT","CPUSDT","AZTECUSDT","OLUSDT","SPACEUSDT","FUSDT","LINEAUSDT","RSRUSDT","TRIAUSDT","OFCUSDT","ATHUSDT","BOMEUSDT","JCTUSDT","DOODUSDT","MEWUSDT","IOSTUSDT","NEIROUSDT","TURBOUSDT","BONKUSDT","SHIBUSDT","FLOKIUSDT","SATSUSDT"]);
   const REPLAY_BASE = 'http://127.0.0.1:8765/';
@@ -95,28 +78,66 @@
     return { color: '#f88792', text: '极度贪婪' };
   }
 
-  function candidateScore(it, now) {
-    const hours = Math.max(0, now - it.time) / 3600;
-    const recency = Math.max(0.35, 1 - Math.min(1, hours / 48) * 0.65);
-    const cat = (it.cats || []).reduce((sum, c) => sum + (CAT_WEIGHT[c] || 0), 0);
-    return recency * (0.4 + cat + (BIAS_WEIGHT[it.bias] || 0));
+  function biasText(d) {
+    return d === 1 ? '偏利好' : (d === -1 ? '偏利空' : '多空均衡');
+  }
+
+  function ageText(hours) {
+    const h = Number(hours) || 0;
+    if (h < 1) return Math.max(1, Math.round(h * 60)) + '分钟前';
+    return Math.round(h) + '小时前';
+  }
+
+  function reactionFor(sym, ts, bias) {
+    if (!techMap || !ts) return null;
+    const c = techMap.get(sym);
+    if (!c) return null;
+    const h = c.h1 || [];
+    if (!h.length) return null;
+    const lastRow = h[h.length - 1];
+    if (lastRow[0] + 3600 < ts) return null; // hourly price data ends before the news
+    let start = null;
+    for (const r of h) { if (r[0] >= ts) { start = r; break; } }
+    if (!start) { // news is inside the current (not yet closed) hourly candle
+      for (const r of h) { if (r[0] <= ts) start = r; else break; }
+    }
+    if (!start) return null;
+    const base = Number(start[1]);
+    const lastPrice = Number(c.price) || Number(lastRow[4]);
+    if (!base || !lastPrice) return null;
+    const ret = (lastPrice / base - 1) * 100;
+    const atr = Number(c.v2 && c.v2.atrPct) || 0;
+    const threshold = Math.max(1.5, atr * 2);
+    let tag = '反应有限';
+    if (Math.abs(ret) >= threshold) {
+      const same = (bias === 'positive' && ret > 0) || (bias === 'negative' && ret < 0);
+      tag = same ? '已明显反应，可能已消化' : '价格反向，未确认';
+    }
+    return { ret, tag };
+  }
+
+  function reactionSpan(sym, ts, bias) {
+    const r = reactionFor(sym, ts, bias);
+    if (!r) return '';
+    const sign = r.ret >= 0 ? '+' : '';
+    return '<span class="reason-react">消息后 ' + sign + r.ret.toFixed(2) + '% · ' + esc(r.tag) + '</span>';
   }
 
   function renderIntelConclusion(rows) {
     const el = $('intelConclusion');
     if (!el) return;
     const names = (rows || []).map((c) => c.sym).join(' / ') || '—';
-    if (!techMap) { el.textContent = '今日共振：技术面数据加载中… · 消息面Top3 ' + names; return; }
+    if (!techMap) { el.textContent = '今日共振：技术面数据加载中… · 消息面方向候选 ' + names; return; }
     const tv = Array.from(techMap.values()).filter((c) => c.v2);
     const signals = tv.filter((c) => c.v2.signal);
     const res = (rows || []).filter((c) => {
       const t = techMap.get(c.sym);
-      const bias = c.pos > c.neg ? 1 : (c.neg > c.pos ? -1 : 0);
-      return t && t.v2.signal && t.v2.dir === bias;
+      return t && t.v2.signal && t.v2.dir === c.direction;
     });
     let text = '<b>今日' + (res.length ? '共振：' + res.length : '无共振') + '</b>';
-    text += ' · 消息面Top3 ' + esc(names);
+    text += ' · 消息面方向候选 ' + esc(names);
     text += ' · 技术面确认信号 ' + signals.length + ' 个';
+    if (!(rows || []).length) text += ' · 近36小时无明确方向性消息';
     if (!res.length) text += ' · 当前消息面仅作为观察，不等于可执行推荐';
     el.innerHTML = text;
     el.classList.toggle('off', !res.length);
@@ -124,39 +145,30 @@
 
   function renderCandidates() {
     const el = $('candidateBoard');
-    const items = (data.news && data.news.items) || [];
-    const now = data.generatedAt || Math.floor(Date.now() / 1000);
-    const map = new Map();
-    for (const it of items) {
-      const s = candidateScore(it, now);
-      for (const sym of it.tickers || []) {
-        let c = map.get(sym);
-        if (!c) { c = { sym, score: 0, articles: [], sources: new Set(), pos: 0, neg: 0 }; map.set(sym, c); }
-        c.score += s;
-        c.articles.push({ it, s });
-        c.sources.add(it.source || '');
-        if (it.bias === 'positive') c.pos += 1;
-        if (it.bias === 'negative') c.neg += 1;
-      }
+    const countEl = $('candidateCount');
+    const a = data && data.analysis;
+    if (!a) {
+      el.innerHTML = '<div class="intel-empty">消息面方向分析等待数据…</div>';
+      if (countEl) countEl.textContent = '方向性消息候选';
+      renderIntelConclusion([]);
+      return;
     }
-    let rows = [];
-    for (const c of map.values()) {
-      if (!BACKTEST_POSITIVE.has(c.sym)) continue;
-      if (c.articles.length < 3 || c.sources.size < 2) continue;
-      c.score *= 0.75 + 0.3 * Math.log(1 + c.sources.size);
-      c.articles.sort((a, b) => b.s - a.s || b.it.time - a.it.time);
-      rows.push(c);
-    }
-    rows.sort((a, b) => b.score - a.score);
-    rows = rows.slice(0, CANDIDATE_LIMIT);
-    if (!rows.length) { el.innerHTML = '<div class="intel-empty">新闻里没有可识别的多源候选。</div>'; renderIntelConclusion(rows); return; }
-    for (const c of rows) {
-      c.hc = { long: 0, short: 0, mixed: 0, neutral: 0 };
-      for (const a of c.articles) { a.h = horizonOf(a.it); c.hc[a.h] += 1; }
+    const rows = a.candidates || [];
+    if (countEl) countEl.textContent = rows.length ? rows.length + ' 个方向性候选' : '暂无方向性候选';
+    if (!rows.length) {
+      const att = (a.attention || []).slice(0, 3)
+        .map((x) => esc(x.sym) + ' ' + x.articles + '条').join(' / ');
+      el.innerHTML = '<div class="intel-empty">近36小时没有方向性消息候选（已过滤纯价格复盘）。' +
+        (att ? '<br>按覆盖量：' + att + '；只作热度参考，不参与消息分。' : '') + '</div>';
+      renderIntelConclusion(rows);
+      return;
     }
     el.innerHTML = rows.map((c, i) => {
-      const reasons = c.articles.slice(0, 2).map((a) =>
-        '<div class="reason-line"><span class="reason-flag">' + esc(BIAS_LABEL[a.it.bias] || '中性') + ' · ' + esc(HORIZON_LABEL[a.h] || '未定') + '</span> ' + esc(a.it.title || '') + '</div>'
+      const bias = biasText(c.direction);
+      const reasons = (c.drivers || []).slice(0, 2).map((d) =>
+        '<div class="reason-line"><span class="reason-flag">' +
+        esc(BIAS_LABEL[d.bias] || '中性') + ' · ' + esc(ageText(d.ageHours)) + '</span> ' +
+        esc(d.title || '') + reactionSpan(c.sym, d.time, d.bias) + '</div>'
       ).join('');
       const ru = replayUrl(c.sym);
       const symHtml = ru
@@ -172,16 +184,44 @@
       }
       return '<article class="candidate">' +
         '<span class="cand-rank">#' + String(i + 1).padStart(2, '0') + '</span>' +
-        '<span class="cand-score">' + c.score.toFixed(1) + '</span>' +
+        '<span class="cand-score" title="方向强度">' + Number(c.strength || 0).toFixed(2) + '</span>' +
         symHtml +
-        '<div class="cand-meta">' + c.sources.size + ' 个来源 · ' + c.articles.length + ' 条新闻</div>' +
-        '<div class="cand-flux">利好 ' + c.pos + ' · 利空 ' + c.neg + ' ｜ 长期 ' + c.hc.long + ' · 短期 ' + c.hc.short + (c.hc.mixed ? ' · 长短混合 ' + c.hc.mixed : '') + (c.hc.neutral ? ' · 未定 ' + c.hc.neutral : '') + '</div>' +
+        '<div class="cand-meta">' + esc(bias) + ' · ' + (c.directionSources || 0) + '个来源参与 · 共 ' + (c.articles || 0) + ' 条</div>' +
+        '<div class="cand-flux">方向驱动 ' + (c.usedArticles || 0) + ' 条 · 已过滤价格复盘 ' + (c.priceTalkIgnored || 0) + ' 条 · 超过36h ' + (c.staleIgnored || 0) + ' 条</div>' +
         '<span class="cand-reasons">' + reasons + '</span>' +
         techHtml +
         (ru ? '<a class="cand-tag replay-link" href="' + esc(ru) + '" target="_blank" rel="noopener">回放模拟 →</a>' : '<span class="cand-tag dim">本地回放未收录</span>') +
         '</article>';
     }).join('');
     renderIntelConclusion(rows);
+  }
+
+  function upcomingEvents() {
+    if (!data || !Array.isArray(data.calendar)) return [];
+    const now = Date.now() / 1000;
+    return data.calendar
+      .filter((e) => e && e.time > now)
+      .map((e) => ({ e, delta: e.time - now }))
+      .filter(({ e, delta }) => (e.impact === 'High' && delta <= 36 * 3600) ||
+        (e.impact === 'Medium' && delta <= 12 * 3600))
+      .sort((a, b) => a.delta - b.delta);
+  }
+
+  function fmtCal(ts) {
+    const d = new Date(ts * 1000);
+    const p = (n) => String(n).padStart(2, '0');
+    return p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function renderEventRisk() {
+    const el = $('intelEventbar');
+    if (!el) return;
+    const ev = upcomingEvents();
+    if (!ev.length) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = '<b>事件风险</b> ' + ev.slice(0, 2).map(({ e, delta }) =>
+      esc(e.title || '') + '（' + fmtCal(e.time) + '，约' + Math.round(delta / 3600) + '小时后）'
+    ).join(' · ') + ' · 事件前谨慎';
   }
 
   function renderFearGreed() {
@@ -312,6 +352,7 @@
     renderCandidates();
     renderNews();
     renderCalendar();
+    renderEventRisk();
   }
 
   function updateCountdown() {

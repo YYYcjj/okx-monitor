@@ -29,6 +29,13 @@ html.embed .top{display:none}html.embed .wrap{padding-top:8px}
 .scanline{color:var(--faint);font-size:10.5px;text-align:right;margin:0 2px 10px}.scanline strong{color:var(--muted);font-weight:500}
 .conclusion{margin:0 2px 10px;border:1px solid #2a3c54;border-radius:8px;padding:8px 10px;background:#0a1420;color:#c7d7e8;font-size:10.8px;line-height:1.7}.conclusion b{color:#f5c65b}.conclusion.off{border-color:#263548;color:#8fa2b9}.conclusion.off b{color:#a9bdd2}
 .confirmedbar{margin:0 2px 10px;border:1px solid #225b43;border-radius:8px;padding:8px 10px;background:rgba(46,189,133,.07);color:#9ce4cb;font-size:10.8px}.confirmedbar b{color:#7ddbae}
+.eventbar{margin:0 2px 10px;border:1px solid #5e471b;border-radius:8px;padding:8px 10px;background:rgba(245,185,63,.07);color:#f4d58f;font-size:10.8px;line-height:1.7}.eventbar b{color:#f5c65b}
+.newsline{margin-top:9px;padding-top:8px;border-top:1px solid rgba(26,41,59,.8);color:#a9bdd2;font-size:10px;line-height:1.65}
+.newsline>b{color:#dceafa}.newsline .driver{display:block;margin-top:2px;color:#8fa2b9}.newsline .driver a{color:#b8c8d9;text-decoration:none}.newsline .driver a:hover{color:#f5c65b}
+.nl-tag{display:inline-block;border-radius:4px;padding:0 5px;font-size:9px;border:1px solid var(--border);margin-left:4px;white-space:nowrap}
+.nl-tag.support{color:#7ddbae;border-color:#225b43;background:rgba(46,189,133,.08)}
+.nl-tag.conflict{color:#ff9eaa;border-color:#6b2b34;background:rgba(246,70,93,.08)}
+.nl-tag.neutral{color:#d8bf7c;border-color:#5e471b;background:rgba(245,185,63,.07)}
 .explain summary{cursor:pointer;color:#a9bdd2}
 </style>
 </head>
@@ -44,10 +51,11 @@ html.embed .top{display:none}html.embed .wrap{padding-top:8px}
   <div class="scanline"><strong>扫描范围</strong> <span id="scanmeta">—</span></div>
   <div class="conclusion" id="conclusion">—</div>
   <div class="confirmedbar" id="confirmedbar" hidden></div>
+  <div class="eventbar" id="eventbar" hidden></div>
   <div class="status" id="status" hidden></div>
   <div class="grid" id="app"><div class="empty">读取 charts_data.json…</div></div>
-  <details class="explain"><summary>评分与状态说明</summary><b>币种范围：</b>OKX USDT永续加密币，按24h USDT成交额排序，只取热门前50；再剔除价格小数位超过6位的币。只保留逐币v2回测累计盈亏>0的7币：BTC/ETH/NEAR/SOL/TRX/XRP/ZEC。不加固定监控或当日推送的场外币，剔除代币化股票/商品/法币。<br><b>v2准备度（0–100）：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。<br><b>综合推荐分：</b>v2准备度 + 消息面调整（同向支持 +20 / 中性或未覆盖 0 / 反向削弱 −20）+ 本地回放可用 +5。只用于排序，不是收益预测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
-  <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 综合推荐分 = v2准备度 + 消息面调整(+20/−20) + 回放(+5) · 同分并列 · 未确认仅观察</span></div>
+  <details class="explain"><summary>评分与状态说明</summary><b>币种范围：</b>OKX USDT永续加密币，按24h USDT成交额排序，只取热门前50；再剔除价格小数位超过6位的币。只保留逐币v2回测累计盈亏>0的7币：BTC/ETH/NEAR/SOL/TRX/XRP/ZEC。不加固定监控或当日推送的场外币，剔除代币化股票/商品/法币。<br><b>v2准备度（0–100）：</b>方向门通过 50 分；1h结构同向 +20；离最近4h区 ≤2% +15；1h回踩确认 +15。<br><b>综合推荐分：</b>v2准备度 + 消息面调整（多源同向且强度≥0.9时同向/反向 ±20，单源或较弱 ±10，无明确方向 0）+ 本地回放可用 +5。消息方向只计36小时内、方向明确、非纯价格复盘的新闻；同一来源每个币最多2条；权重是经验值，未做历史回测。<br><b>状态：</b>已确认＝当前1h满足v2入场确认；等1h确认＝方向与1h同向并已靠近4h区；等回踩4h区＝方向已对但价格未到区；等1h转强＝方向对、1h尚未同向。多空对称，空头同样计算。<br><b>注意：</b>这不是旧 TrendWatch 的 SRSI/ADX 选币；旧规则已在独立回测中输给 v2，旧七门的备份留在仓库的 charts_legacy.html，不在线上展示。</details>
+  <div class="foot"><span id="coverage">—</span><span>数据每15–30分钟更新 · 综合推荐分 = v2准备度 + 消息面调整(±20/±10/0) + 回放(+5) · 同分并列 · 未确认仅观察</span></div>
 </div>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -64,71 +72,100 @@ const fmtP=p=>p>=1000?p.toFixed(1):p>=1?p.toFixed(2):p>=0.01?p.toFixed(4):p.toPr
 const nm=s=>s==1?'多':s==-1?'空':'—';
 function stateClass(st){if(st==='已确认')return 'signal'; if(st==='方向未通过'||st==='数据不足')return 'off'; return 'wait';}
 let NEWS = null;
-const HN_LONG = /\b(approv\w*|adopt\w*|partnership|integrat\w*|mainnet|upgrade\w*|quantum|tokeniz\w*|rwa|stablecoin|treasury|reserve|custody|buyback|burn\w*|governance|institutional|regulat\w*|lawsuit|court|license|policy|bill|framework|rollout|invest\w*|acqui\w*)\b/i;
-const HN_SHORT = /\b(price|rally\w*|surge\w*|jump\w*|spike\w*|crash\w*|plunge\w*|drop\w*|fall\w*|fell|rose|rises?|taps?|reclaim\w*|breakout|support|resistance|target|liquidat\w*|open interest|oi|inflow\w*|outflow\w*|flows?|weekly|daily|today|session|intraday|hourly|minutes|forecast|prediction|outlook|analysis|technical|options|expiry|holiday|christmas|santa|week)\b/i;
-function hzOf(it){const t=it.title||'';const l=(t.match(HN_LONG)||[]).length,s=(t.match(HN_SHORT)||[]).length;return l>s?'长期':s>l?'短期':'未定';}
-function newsTickerStats(){
-  const out=new Map();
-  if(!NEWS) return out;
-  for(const it of ((NEWS.news&&NEWS.news.items)||[])){
-    for(const sym of (it.tickers||[])){
-      let o=out.get(sym);
-      if(!o){o={n:0,pos:0,neg:0};out.set(sym,o);}
-      o.n++;
-      if(it.bias==='positive')o.pos++;
-      if(it.bias==='negative')o.neg++;
-    }
+function ageText(hours){
+  const h=Number(hours)||0;
+  if(h<1)return Math.max(1,Math.round(h*60))+'分钟前';
+  return Math.round(h)+'小时前';
+}
+function newsAdjustment(name,dir){
+  if(!dir||!NEWS||!NEWS.analysis)return 0;
+  const z=(NEWS.analysis.symbols||{})[name];
+  if(!z||!z.direction||!z.adjustAbs)return 0;
+  return z.direction===dir?z.adjustAbs:-z.adjustAbs;
+}
+function newsRelationPriority(name,dir){
+  const adj=newsAdjustment(name,dir);
+  return adj>0?1:adj<0?-1:0;
+}
+function newsReaction(c,ts,bias){
+  if(!c||!ts)return null;
+  const h=c.h1||[];
+  if(!h.length)return null;
+  const lastRow=h[h.length-1];
+  if(lastRow[0]+3600<ts)return null; // hourly price data ends before the news
+  let start=null;
+  for(const r of h){if(r[0]>=ts){start=r;break;}}
+  if(!start){ // news is inside the current (not yet closed) hourly candle
+    for(const r of h){if(r[0]<=ts)start=r;else break;}
   }
-  return out;
+  if(!start)return null;
+  const base=Number(start[1]);
+  const lastPrice=Number(c.price)||Number(lastRow[4]);
+  if(!base||!lastPrice)return null;
+  const ret=(lastPrice/base-1)*100;
+  const atr=Number(c.v2&&c.v2.atrPct)||0;
+  const threshold=Math.max(1.5,atr*2);
+  let tag='反应有限';
+  if(Math.abs(ret)>=threshold){
+    const same=(bias==='positive'&&ret>0)||(bias==='negative'&&ret<0);
+    tag=same?'已明显反应，可能已消化':'价格反向，未确认';
+  }
+  return {ret,tag};
 }
-function newsPriority(c,stats){
-  if(!c.v2.dir||!stats)return 0;
-  const z=stats.get(c.name);
-  if(!z||!z.n)return 0;
-  const bias=z.pos>z.neg?1:(z.neg>z.pos?-1:0);
-  if(!bias)return 0;
-  return bias===c.v2.dir?1:-1;
-}
-function newsLine(name,dir){
-  if(!NEWS) return '<div class="newsline dim">消息面：暂无数据</div>';
-  const its=((NEWS.news&&NEWS.news.items)||[]).filter(it=>(it.tickers||[]).includes(name));
-  if(!its.length) return '<div class="newsline dim">消息面：未覆盖</div>';
-  const pos=its.filter(it=>it.bias==='positive').length,neg=its.filter(it=>it.bias==='negative').length;
-  const long=its.filter(it=>hzOf(it)==='长期').length,short=its.filter(it=>hzOf(it)==='短期').length;
+function newsLine(c){
+  if(!NEWS)return '<div class="newsline dim">消息面：暂无数据</div>';
+  const z=NEWS.analysis&&NEWS.analysis.symbols&&NEWS.analysis.symbols[c.name];
+  if(!z)return '<div class="newsline dim">消息面：等待新分析数据</div>';
+  if(!z.articles)return '<div class="newsline dim">消息面：未覆盖</div>';
+  if(!z.direction||!z.adjustAbs){
+    return '<div class="newsline"><b>消息面</b> 无明确方向 · '+z.articles+'条（已过滤价格复盘）</div>';
+  }
+  const bias=z.direction>0?'偏利好':'偏利空';
   let rel='';
-  if(dir===1) rel=pos>neg?'<span class="nl-tag support">同向支持</span>':neg>pos?'<span class="nl-tag conflict">反向削弱</span>':'<span class="nl-tag neutral">方向中性</span>';
-  else if(dir===-1) rel=neg>pos?'<span class="nl-tag support">同向支持</span>':pos>neg?'<span class="nl-tag conflict">反向削弱</span>':'<span class="nl-tag neutral">方向中性</span>';
-  return '<div class="newsline"><b>消息面</b> '+(pos>neg?'偏利好':neg>pos?'偏利空':'多空均衡')+' · '+its.length+'条 '+rel+'<br>利好 '+pos+' · 利空 '+neg+' · 长期 '+long+' · 短期 '+short+'</div>';
-}
-const NCAT = {etf:.9,macro:.5,regulation:.4,exchange:.3,risk:-1.0,project:.5,market:.1};
-const NBIAS = {positive:.25,negative:-.25,neutral:0};
-function newsCandidatesNow(){
-  if(!NEWS) return [];
-  const items=(NEWS.news&&NEWS.news.items)||[];
-  const now=NEWS.generatedAt||Math.floor(Date.now()/1000);
-  const map=new Map();
-  for(const it of items){
-    const h=Math.max(0,now-it.time)/3600;
-    const recency=Math.max(.35,1-Math.min(1,h/48)*.65);
-    const cat=(it.cats||[]).reduce((sum,c)=>sum+(NCAT[c]||0),0);
-    const sc=recency*(.4+cat+(NBIAS[it.bias]||0));
-    for(const sym of (it.tickers||[])){
-      let c=map.get(sym);
-      if(!c){c={sym,score:0,articles:0,sources:new Set(),pos:0,neg:0};map.set(sym,c);}
-      c.score+=sc;c.articles++;c.sources.add(it.source||'');
-      if(it.bias==='positive')c.pos++;
-      if(it.bias==='negative')c.neg++;
+  if(c.v2.dir){
+    const adj=newsAdjustment(c.name,c.v2.dir);
+    if(adj>0)rel=' <span class="nl-tag support">同向支持 +'+adj+'</span>';
+    else if(adj<0)rel=' <span class="nl-tag conflict">反向削弱 '+adj+'</span>';
+    else rel=' <span class="nl-tag neutral">方向中性</span>';
+  }else{
+    rel=' <span class="nl-tag neutral">技术方向未过</span>';
+  }
+  let driver='';
+  const d=(z.drivers||[])[0];
+  if(d){
+    const url=/^https?:\/\//i.test(d.url||'')?d.url:'#';
+    const r=newsReaction(c,d.time,d.bias);
+    let react='';
+    if(r){
+      react=' · 消息后 '+(r.ret>=0?'+':'')+r.ret.toFixed(2)+'%（'+esc(r.tag)+'）';
     }
+    driver='<span class="driver">驱动：<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(d.title||'')+'</a>（'+ageText(d.ageHours)+'）'+react+'</span>';
   }
-  const rows=[];
-  for(const c of map.values()){
-    if(!BACKTEST_POSITIVE.has(c.sym))continue;
-    if(c.articles<3||c.sources.size<2)continue;
-    c.score*=0.75+0.3*Math.log(1+c.sources.size);
-    rows.push(c);
-  }
-  rows.sort((a,b)=>b.score-a.score);
-  return rows.slice(0,3);
+  return '<div class="newsline"><b>消息面</b> '+bias+' · 强度 '+Number(z.strength).toFixed(2)+' · '+z.directionSources+'源/'+z.articles+'条'+rel+driver+'</div>';
+}
+function upcomingEvents(){
+  if(!NEWS||!Array.isArray(NEWS.calendar))return [];
+  const now=Date.now()/1000;
+  return NEWS.calendar
+    .filter(e=>e&&e.time>now)
+    .map(e=>({e,delta:e.time-now}))
+    .filter(({e,delta})=>(e.impact==='High'&&delta<=36*3600)||(e.impact==='Medium'&&delta<=12*3600))
+    .sort((a,b)=>a.delta-b.delta);
+}
+function fmtCalTime(ts){
+  const d=new Date(ts*1000);
+  const p=n=>String(n).padStart(2,'0');
+  return p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function renderEventRisk(){
+  const el=$('eventbar');
+  if(!el)return;
+  const ev=upcomingEvents();
+  if(!ev.length){el.hidden=true;el.innerHTML='';return;}
+  el.hidden=false;
+  el.innerHTML='<b>事件风险</b> '+ev.slice(0,2).map(({e,delta})=>
+    esc(e.title||'')+'（'+fmtCalTime(e.time)+'，约'+Math.round(delta/3600)+'小时后）'
+  ).join(' · ')+' · 事件前谨慎';
 }
 function renderConclusion(coins,top){
   const el=$('conclusion'); if(!el)return;
@@ -140,35 +177,38 @@ function renderConclusion(coins,top){
       cb.innerHTML='<b>已确认 v2 信号</b> '+confirmed.map(c=>esc(c.name)+' '+nm(c.v2.dir)).join(' · ');
     } else cb.hidden=true;
   }
-  const nc=newsCandidatesNow();
+  const nc=(NEWS&&NEWS.analysis&&NEWS.analysis.candidates)||[];
   const names=nc.map(c=>c.sym).join(' / ')||'—';
   const res=confirmed.filter(c=>{
     const n=nc.find(x=>x.sym===c.name);
-    return n&&((n.pos>n.neg?1:n.neg>n.pos?-1:0)===c.v2.dir);
+    return n&&n.direction===c.v2.dir;
   });
   let text=(res.length?'<b>今日共振：'+res.length+'</b>':'<b>今日无共振</b>');
-  text+=' · 消息面Top3 '+esc(names);
-  if(!NEWS) text='<b>今日共振：消息面加载中…</b> · 消息面Top3 —';
-  else if(confirmed.length) text+=' · 已确认 v2 信号 '+confirmed.length+' 个';
-  else text+=' · v2 确认信号0 · 下方Top3仅为观察候选';
+  text+=' · 消息面方向候选 '+esc(names);
+  if(!NEWS) text='<b>今日共振：消息面加载中…</b> · 消息面方向候选 —';
+  else {
+    if(!nc.length) text+=' · 近36小时无方向性消息';
+    if(confirmed.length) text+=' · 已确认 v2 信号 '+confirmed.length+' 个';
+    else text+=' · v2 确认信号0 · 下方Top3仅为观察候选';
+  }
   el.innerHTML=text;
   el.classList.toggle('off',!res.length);
 }
 
 function render(d){
-  const newsStats=newsTickerStats();
   const coins=(d.coins||[]).filter(c=>c.v2&&BACKTEST_POSITIVE.has(c.name)).slice();
   for (const c of coins) {
-    c.scoreNews = newsPriority(c,newsStats)*20;
+    c.scoreNews = newsAdjustment(c.name,c.v2.dir);
     c.scoreReplay = replayUrl(c.name)?5:0;
     c.rankScore = c.v2.score + c.scoreNews + c.scoreReplay;
   }
-  coins.sort((a,b)=>b.rankScore-a.rankScore||(newsPriority(b,newsStats)-newsPriority(a,newsStats))||(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
+  coins.sort((a,b)=>b.rankScore-a.rankScore||(newsRelationPriority(b.name,b.v2.dir)-newsRelationPriority(a.name,a.v2.dir))||(b.v2.score-a.v2.score)||((b.v2.signal?1:0)-(a.v2.signal?1:0))||a.name.localeCompare(b.name));
   const top=coins.slice(0,3);
   const rankFor=(c)=>{const n=1+top.filter(x=>x.rankScore>c.rankScore).length;return top.filter(x=>x.rankScore===c.rankScore).length>1?'并列 #'+n:'#'+String(n).padStart(2,'0');};
   $('scanmeta').textContent=`热门Top50 · ${d.coins.length} 个 · 回测正 ${coins.length} 个 · ${d.generated_at||'—'} · v2`;
   $('gen').textContent='数据生成 '+(d.generated_at||'—')+' · 刷新页面取最新';
   $('coverage').textContent=`回测正候选池 ${coins.length} 个 · 方向门通过 ${coins.filter(c=>c.v2.dir).length} · 当前完整信号 ${coins.filter(c=>c.v2.signal).length} · 只显示前3`;
+  renderEventRisk();
   if(!top.length){$('app').innerHTML='<div class="empty">还没有v2字段，等下一次数据生成。</div>'; return;}
   renderConclusion(coins,top);
   $('app').innerHTML=top.map((c,i)=>{
@@ -184,7 +224,7 @@ function render(d){
     if(v.zoneGapPct!=null&&v.zoneGapPct<=2){why.push('距4h区 '+v.zoneGapPct+'%');parts.push('4h区15');}
     if(v.signal){why.push('1h回踩确认');parts.push('确认15');}
     const whyHtml=why.length?why.map(x=>'· '+esc(x)).join('<br>'):'方向门未通过';
-    return `<article class="card ${v.signal?'signal':''}"><span class="rank">${rankFor(c)}</span><span class="score" title="综合推荐分">${c.rankScore}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)} · v2准备度 ${v.score}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="why"><b>选择理由</b><br>${whyHtml}</div><div class="scoreline">v2：${parts.length?parts.join(' + ')+' = '+v.score:'0'}<br>消息 ${c.scoreNews>=0?'+':'−'}${Math.abs(c.scoreNews)} · 回放 +${c.scoreReplay} → <b>综合 ${c.rankScore}</b></div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div>${newsLine(c.name,dir)}<div class="replayline">${replayHtml}</div></article>`;
+    return `<article class="card ${v.signal?'signal':''}"><span class="rank">${rankFor(c)}</span><span class="score" title="综合推荐分">${c.rankScore}</span>${nameHtml}<div class="price">现价 ${fmtP(c.price)} · v2准备度 ${v.score}</div><span class="tag ${dir==1?'long':dir==-1?'short':'off'}">${dir==1?'多':dir==-1?'空':'方向未通过'}</span><div class="stage">${esc(v.stage||'—')}</div><div class="why"><b>选择理由</b><br>${whyHtml}</div><div class="scoreline">v2：${parts.length?parts.join(' + ')+' = '+v.score:'0'}<br>消息 ${c.scoreNews>=0?'+':'−'}${Math.abs(c.scoreNews)} · 回放 +${c.scoreReplay} → <b>综合 ${c.rankScore}</b></div><div class="kv"><span>1d HH/HL</span><b class="${pass(v.d1hh)}">${nm(v.d1hh)}</b><span>1d 收盘 > MA50</span><b class="${pass(v.ma50)}">${nm(v.ma50)}</b><span>4h HH/HL</span><b class="${pass(v.d4)}">${nm(v.d4)}</b><span>1h HH/HL</span><b class="${pass(v.d1h)}">${nm(v.d1h)}</b><span>ATR14(1h)</span><b>${v.atrPct==null?'—':v.atrPct+'%'}</b><span>2ATR止损约</span><b>${v.atrPct==null?'—':(v.atrPct*2).toFixed(1)+'%'}</b></div><div class="zone">4h最近区<br>${zone}</div>${newsLine(c)}<div class="replayline">${replayHtml}</div></article>`;
   }).join('');
 }
 (function(){

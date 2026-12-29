@@ -31,17 +31,18 @@
 
     <div id="intelNotice" class="intel-notice" role="status" hidden></div>
     <div class="intel-combo" id="intelConclusion">今日共振：加载中…</div>
+    <div class="intel-event" id="intelEventbar" hidden></div>
 
     <section class="intel-card candidates-card" aria-labelledby="candidatesTitle">
       <div class="intel-section-head">
         <div>
           <div class="intel-card-label">DAILY PICKS</div>
-          <h2 id="candidatesTitle">今日推荐 <span class="intel-section-count">3个新闻面候选</span></h2>
+          <h2 id="candidatesTitle">今日推荐 <span class="intel-section-count" id="candidateCount">方向性消息候选</span></h2>
         </div>
         <a class="btn small primary" href="charts.html" title="打开 v2 技术面 Top3">技术面 Top3 →</a>
       </div>
       <div class="candidate-grid" id="candidateBoard"><div class="intel-empty">等待新闻数据…</div></div>
-      <details class="intel-hint"><summary>筛选与分数说明</summary><p style="margin:8px 0 0">每条推荐给出两条新闻依据；候选需至少3条新闻、2个来源，且只从逐币v2回测为正的7币（BTC/ETH/NEAR/SOL/TRX/XRP/ZEC）中选。分数只代表“新闻证据强度”，不预测收益率，也不是买卖信号；权重是经验值，尚未做历史回测。</p></details>
+      <details class="intel-hint"><summary>筛选与分数说明</summary><p style="margin:8px 0 0">只从逐币v2回测为正的7币（BTC/ETH/NEAR/SOL/TRX/XRP/ZEC）中选方向性候选：只计36小时内、方向明确、非纯价格复盘/周报的新闻；同一来源每个币最多计2条；净方向强度达到0.28才成为候选，宁缺毋滥。强方向（多源同向且强度≥0.9）在技术面按±20分、单源或较弱按±10分、无明确方向0分。卡片大数字是方向强度（绝对值），不是收益预测；“消息后涨跌”仅作参考，不参与打分。规则是经验值，尚未做历史回测，也不是买卖信号。</p></details>
     </section>
 
     <section class="intel-topgrid" aria-label="消息面总览">
@@ -87,7 +88,7 @@
         </div>
         <div class="flow-label">新闻里最常出现的币</div>
         <div class="ticker-chips" id="topTickers"></div>
-        <p class="intel-hint">利好/利空来自标题关键词；长期/短期按事件类型粗分。都不等于确定结论。</p>
+        <p class="intel-hint">利好/利空来自标题关键词；只有36小时内、非价格复盘的方向性新闻才进入交易分。都不等于确定结论。</p>
       </article>
     </section>
 
