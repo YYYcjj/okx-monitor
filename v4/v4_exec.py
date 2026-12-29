@@ -2,8 +2,9 @@
 """v4 实盘执行器（OKX v5 REST；支持模拟盘 / 实盘）。
 
 与纸面执行器同一套信号（复用 v4_cloud.build_data / evaluate）：
-  入场：方向门+4h区+1h确认K+深度1.2–2.4×ATR+量能≥0.9×前20均量 → 下一根 1h 开盘市价入场（挂带 2×ATR 止损）
-  仓位：nominal = min(3×coin_equity, 5%×coin_equity/stop_frac)，按合约张数取整
+  入场：方向门+4h区+1h确认K+深度1.2–2.4×ATR+量能≥0.9×前20均量 → 下一根 1h 开盘市价入场（挂带条件止损）
+  仓位：止损距离 = min(2×ATR14(1h), 3%×入场价)；名义 = min(3×币子权益, 3%×币子权益/止损距离%)，按合约张数取整
+        同时持仓 ≤ 5 单（含交易所里已有的手动仓位）；逐仓 3x；双向持仓模式(long_short_mode)自动带 posSide
   离场：连续 2 根 1h 收盘破结构∓1.5×ATR → 市价平仓并撤挂单；交易所端条件止损兜底（断线也能止损）
 
 用法：
@@ -41,7 +42,9 @@ LIVE_DIR = HERE / "live_v4"
 STATE_FILE = LIVE_DIR / "state.json"
 EVENTS_FILE = LIVE_DIR / "events.jsonl"
 LEVERAGE = 3
-RISK_PCT = 5.0
+RISK_PCT = 3.0          # 单笔止损亏损 ≤ 币子账户权益的 3%
+MAX_STOP_PCT = 0.03     # 止损距离 ≤ 3%（超过则收紧到 3%，不再按 2×ATR 放宽）
+MAX_POSITIONS = 5       # 同时持仓不超过 5 单（含账户里已有的手动仓位）
 FEE = 0.0004  # 记录用（真实手续费按账户等级，taker 约 0.05%）
 MIN_NOTIONAL = 20.0  # 名义太小不值得（OKX 最小张数之外的保护）
 
@@ -71,6 +74,7 @@ class Okx:
         self.key, self.secret, self.passphrase, self.demo = key, secret, passphrase, demo
         self._proxy = None
         self._inst = {}
+        self._cfg = None
 
     def _http(self, method, path, params=None, body=None, auth=True, timeout=15):
         """带代理回退的 HTTP；返回 (status_code, json)。"""
@@ -117,6 +121,18 @@ class Okx:
             raise RuntimeError(f"OKX 认证/权限错误 [{st}] {d.get('code')} {d.get('msg')}")
         return d
 
+    def config(self):
+        if self._cfg is None:
+            d = self.private("GET", "/api/v5/account/config")
+            self._cfg = (d.get("data") or [{}])[0]
+        return self._cfg
+
+    def hedge_mode(self):
+        try:
+            return self.config().get("posMode") == "long_short_mode"
+        except Exception:  # noqa: BLE001
+            return False
+
     # 业务封装
     def instrument(self, inst):
         if inst not in self._inst:
@@ -136,14 +152,24 @@ class Okx:
         return d.get("data") or []
 
     def set_leverage(self, inst, lever=LEVERAGE, mgn="isolated"):
+        if self.hedge_mode():
+            out = None
+            for ps in ("long", "short"):
+                out = self.private("POST", "/api/v5/account/set-leverage",
+                                   body={"instId": inst, "lever": str(lever), "mgnMode": mgn, "posSide": ps})
+            return out
         return self.private("POST", "/api/v5/account/set-leverage",
                             body={"instId": inst, "lever": str(lever), "mgnMode": mgn})
 
     def place_entry(self, inst, side, contracts, sl_trigger, cl_ord_id):
-        # side: "buy" / "sell"；attachAlgoOrds 条件止损（触发后市价）
+        # side: "buy" / "sell"；attachAlgoOrds 条件止损（触发后市价）。双向持仓模式要带 posSide
+        tick = float(self.instrument(inst).get("tickSz", "0") or 0)
+        sl_str = fmt_tick(round_tick(sl_trigger, tick), tick) if tick > 0 else f"{sl_trigger:.10g}"
         body = {"instId": inst, "tdMode": "isolated", "side": side, "ordType": "market",
                 "sz": str(contracts), "clOrdId": cl_ord_id,
-                "attachAlgoOrds": [{"slTriggerPx": f"{sl_trigger:.10g}", "slOrdPx": "-1"}]}
+                "attachAlgoOrds": [{"slTriggerPx": sl_str, "slOrdPx": "-1"}]}
+        if self.hedge_mode():
+            body["posSide"] = "long" if side == "buy" else "short"
         return self.private("POST", "/api/v5/trade/order", body=body)
 
     def algo_pending(self, inst):
@@ -158,8 +184,11 @@ class Okx:
         return self.private("POST", "/api/v5/trade/cancel-algos",
                             body=[{"instId": inst, "algoId": x["algoId"]} for x in items])
 
-    def close_position(self, inst):
-        return self.private("POST", "/api/v5/trade/close-position", body={"instId": inst, "mgnMode": "isolated"})
+    def close_position(self, inst, pos_side=None):
+        body = {"instId": inst, "mgnMode": "isolated"}
+        if self.hedge_mode() and pos_side:
+            body["posSide"] = pos_side
+        return self.private("POST", "/api/v5/trade/close-position", body=body)
 
 
 # ── 仓位换算 ─────────────────────────────────────────────────────────────────
@@ -178,9 +207,27 @@ def contracts_for(inst_info, notional, price):
     return round(sz, 8)
 
 
+def round_tick(price, tick):
+    if tick <= 0:
+        return price
+    return round(round(price / tick) * tick, 10)
+
+
+def fmt_tick(price, tick):
+    if tick <= 0:
+        return f"{price:.10g}"
+    dec = max(0, int(math.ceil(-math.log10(tick) - 1e-9)))
+    return f"{price:.{dec}f}"
+
+
+def stop_distance(atr, price):
+    """止损距离：min(2×ATR, 3%×price) —— 每单固定止损不超过 3%。"""
+    return min(2.0 * atr, price * MAX_STOP_PCT)
+
+
 def plan_order(equity, price, atr, inst_info):
     """返回 (side-independent) notional, stop_frac, contracts 或 None。"""
-    stop_frac = 2.0 * atr / price
+    stop_frac = stop_distance(atr, price) / price
     if stop_frac <= 0:
         return None
     notional = min(LEVERAGE * equity, (RISK_PCT / 100.0) * equity / stop_frac)
@@ -227,7 +274,8 @@ def cmd_plan():
         for side, tag in ((1, "long"), (-1, "short")):
             sr = ev["sides"][tag]
             if sr["signal"]:
-                stop = px - 2 * ev["atr1"] if side == 1 else px + 2 * ev["atr1"]
+                sd = stop_distance(ev["atr1"], px)
+                stop = px - sd if side == 1 else px + sd
                 print(f"{key} {tag} SIGNAL px={px:.6g} stop={stop:.6g} depth={sr['depth_atr']:.2f} vol={sr['vol_ratio']:.2f}")
         print(f"{key:4s} gate={ev['gate']:+d} px={ev['price']:.6g} "
               f"long[sig={int(ev['sides']['long']['signal'])} d={None if ev['sides']['long']['depth_atr'] is None else round(ev['sides']['long']['depth_atr'],2)}] "
@@ -243,7 +291,11 @@ def cmd_check(demo):
               "（加 OKX_DEMO=1 走模拟盘）。")
         return
     b = c.balance()
-    print("账户 totalEq(USD):", b.get("totalEq"), "| 模式:", "模拟盘" if c.demo else "实盘")
+    try:
+        pm = c.config().get("posMode")
+    except Exception as e:  # noqa: BLE001
+        pm = f"unknown({e})"
+    print("账户 totalEq(USD):", b.get("totalEq"), "| 模式:", "模拟盘" if c.demo else "实盘", "| posMode:", pm)
     pos = c.positions()
     print("当前持仓:", [(p.get("instId"), p.get("posSide"), p.get("pos"), p.get("avgPx"), p.get("upl")) for p in pos] or "无")
     for key, inst in core.SYMS.items():
@@ -291,6 +343,7 @@ def cmd_step(demo=False, dry_run=False):
         if abs(sz) > 0:
             exch_pos[inst] = p
     total_eq = float(bal.get("totalEq") or 0) if live else 0.0
+    open_count = len(exch_pos) if live else sum(1 for c in state["coins"].values() if c["position"])
 
     # 初始化币子账户权益（实盘用账户 totalEq/7；dry-run 用 10000 占位）
     if not state["coins"]:
@@ -318,6 +371,7 @@ def cmd_step(demo=False, dry_run=False):
                        "equity_after": float(coin["equity"])}
                 log_event(rec)
                 print("EXIT(exchange)", json.dumps(rec, ensure_ascii=False))
+                open_count = max(0, open_count - 1)
                 continue
             # v4 离场条件（连续2根收盘确认）
             if ev["sides"][tag]["exit_now"]:
@@ -325,7 +379,7 @@ def cmd_step(demo=False, dry_run=False):
                 if live:
                     try:
                         c.cancel_algos(inst)
-                        c.close_position(inst)
+                        c.close_position(inst, "long" if pos["side"] == 1 else "short")
                         sign = 1 if pos["side"] == 1 else -1
                         pnl = sign * (px_now - pos["entry_price"]) * pos["qty"] - pos["entry_fee"] - pos["qty"] * px_now * FEE
                         coin["equity"] += pnl
@@ -335,6 +389,7 @@ def cmd_step(demo=False, dry_run=False):
                                "equity_after": float(coin["equity"])}
                         log_event(rec)
                         print("EXIT", json.dumps(rec, ensure_ascii=False))
+                        open_count = max(0, open_count - 1)
                     except Exception as e:  # noqa: BLE001
                         print(f"[ERROR] 平仓 {key} 失败: {e}")
                 else:
@@ -345,6 +400,9 @@ def cmd_step(demo=False, dry_run=False):
                 continue
             if live and inst in exch_pos:
                 print(f"[warn] {key} 交易所有持仓但状态无记录，跳过开仓（请人工核对）")
+                continue
+            if open_count >= MAX_POSITIONS:
+                print(f"[skip] 已有 {open_count} 单持仓，达到上限 {MAX_POSITIONS}，今日不开 {key}")
                 continue
             for side, tag in ((1, "long"), (-1, "short")):
                 sr = ev["sides"][tag]
@@ -358,9 +416,12 @@ def cmd_step(demo=False, dry_run=False):
                 if not pl:
                     print(f"[warn] {key} {tag} 信号但名义/张数不足，跳过：equity={coin['equity']:.1f} px={px} atr={ev['atr1']}")
                     continue
-                stop = px - 2 * ev["atr1"] if side == 1 else px + 2 * ev["atr1"]
+                sd = stop_distance(ev["atr1"], px)
+                tick = float(info.get("tickSz", "0") or 0)
+                stop = round_tick(px - sd if side == 1 else px + sd, tick) if tick > 0 else (px - sd if side == 1 else px + sd)
                 nod = {"instId": inst, "side": "buy" if side == 1 else "sell", "contracts": pl["contracts"],
-                       "entry_px": px, "stop": stop, "notional": pl["notional"], "risk_pct": pl["risk_pct"]}
+                       "entry_px": px, "stop": stop, "stop_pct": round(sd / px * 100, 2),
+                       "notional": pl["notional"], "risk_pct": pl["risk_pct"]}
                 if dry_run or not live:
                     print("[plan]", json.dumps(nod, ensure_ascii=False))
                     break
@@ -371,6 +432,7 @@ def cmd_step(demo=False, dry_run=False):
                     ok = str(resp.get("code")) == "0"
                     print("ENTRY", "OK" if ok else "FAIL", json.dumps(resp, ensure_ascii=False)[:500])
                     if ok:
+                        open_count += 1
                         qty_coin = pl["contracts"] * float(info["ctVal"])
                         coin["position"] = {"side": side, "entry_bar_ts": bar_ts,
                                             "entry_price": px, "stop": stop, "qty": qty_coin,
