@@ -3,8 +3,9 @@
 
 与纸面执行器同一套信号（复用 v4_cloud.build_data / evaluate）：
   入场：方向门+4h区+1h确认K+深度1.2–2.4×ATR+量能≥0.9×前20均量 → 下一根 1h 开盘市价入场（挂带条件止损）
-  仓位：止损距离 = min(2×ATR14(1h), 3%×入场价)；名义 = min(3×币子权益, 3%×币子权益/止损距离%)，按合约张数取整
-        同时持仓 ≤ 5 单（含交易所里已有的手动仓位）；逐仓 3x；双向持仓模式(long_short_mode)自动带 posSide
+  仓位：单笔止损 = 总账户权益的 3%；止损距离 = min(2×ATR14(1h), 3%×入场价)
+        名义 = 3%×总权益 ÷ 止损距离%；逐仓杠杆 2–6x（实际取 5–6x）；每笔保证金 ≤ 总权益/5（尽量留 5 笔空间）
+        同时持仓 ≤ 5 单（含交易所里已有的手动仓位）；双向持仓模式(long_short_mode)自动带 posSide
   离场：连续 2 根 1h 收盘破结构∓1.5×ATR → 市价平仓并撤挂单；交易所端条件止损兜底（断线也能止损）
   币种：7 币 + 2026-12-30 新增 LINK / SUI / ENA / DOGE = 11 币
 
@@ -47,10 +48,12 @@ KEYS_FILE = HERE / "v4_keys.env"
 LIVE_DIR = HERE / "live_v4"
 STATE_FILE = LIVE_DIR / "state.json"
 EVENTS_FILE = LIVE_DIR / "events.jsonl"
-LEVERAGE = 3
-RISK_PCT = 3.0          # 单笔止损亏损 ≤ 币子账户权益的 3%
-MAX_STOP_PCT = 0.03     # 止损距离 ≤ 3%（超过则收紧到 3%，不再按 2×ATR 放宽）
-MAX_POSITIONS = 5       # 同时持仓不超过 5 单（含账户里已有的手动仓位）
+LEVERAGE = 3               # 默认（仅作参数缺省）
+RISK_PCT_TOTAL = 3.0       # 单笔止损 = 总账户权益的 3%
+MAX_STOP_PCT = 0.03        # 止损距离 ≤ 3%（超过则收紧到 3%，不再按 2×ATR 放宽）
+MAX_POSITIONS = 5          # 同时持仓不超过 5 单（含账户里已有的手动仓位）
+MARGIN_SLOTS = 5           # 保证金按 5 笔同时持仓分配：每笔保证金 ≤ 总权益/5
+LEVERAGE_MIN, LEVERAGE_MAX = 2, 6   # 逐仓杠杆范围
 FEE = 0.0004  # 记录用（真实手续费按账户等级，taker 约 0.05%）
 MIN_NOTIONAL = 20.0  # 名义太小不值得（OKX 最小张数之外的保护）
 
@@ -231,21 +234,30 @@ def stop_distance(atr, price):
     return min(2.0 * atr, price * MAX_STOP_PCT)
 
 
-def plan_order(equity, price, atr, inst_info):
-    """返回 (side-independent) notional, stop_frac, contracts 或 None。"""
-    stop_frac = stop_distance(atr, price) / price
-    if stop_frac <= 0:
+def plan_order(total_equity, avail_margin, price, atr, inst_info):
+    """单笔止损 = 总权益 3%（按止损距离换算名义）；逐仓杠杆 2–6x；每笔保证金 ≤ 总权益/5（留 5 笔空间）。"""
+    sd = stop_distance(atr, price)
+    stop_frac = sd / price
+    if stop_frac <= 0 or total_equity <= 0 or price <= 0:
         return None
-    notional = min(LEVERAGE * equity, (RISK_PCT / 100.0) * equity / stop_frac)
+    target = (RISK_PCT_TOTAL / 100.0) * total_equity / stop_frac   # 止损亏损 = 总权益 3% 所需名义
+    margin_budget = total_equity / MARGIN_SLOTS
+    if avail_margin is not None and avail_margin > 0:
+        margin_budget = min(margin_budget, avail_margin * 0.95)
+    if margin_budget <= 0:
+        return None
+    lev = int(math.ceil(target / margin_budget - 1e-9))
+    lev = max(LEVERAGE_MIN, min(LEVERAGE_MAX, lev))
+    notional = min(target, lev * margin_budget)
     contracts = contracts_for(inst_info, notional, price)
     if contracts <= 0:
         return None
-    # 用取整后的张数反算真实名义和风险
     actual_notional = contracts * float(inst_info["ctVal"]) * price
     if actual_notional < MIN_NOTIONAL:
         return None
     return {"notional": actual_notional, "contracts": contracts, "stop_frac": stop_frac,
-            "risk_pct": stop_frac * actual_notional / equity * 100 if equity else 0}
+            "leverage": lev, "margin": actual_notional / lev,
+            "risk_pct": stop_frac * actual_notional / total_equity * 100}
 
 
 # ── 状态 ──────────────────────────────────────────────────────────────────────
@@ -349,9 +361,19 @@ def cmd_step(demo=False, dry_run=False):
         if abs(sz) > 0:
             exch_pos[inst] = p
     total_eq = float(bal.get("totalEq") or 0) if live else 0.0
+    total_equity = total_eq if live else 10000.0
+    avail_margin = None
+    if live:
+        for _d in (bal.get("details") or []):
+            if _d.get("ccy") == "USDT":
+                try:
+                    avail_margin = float(_d.get("availBal") or 0)
+                except Exception:  # noqa: BLE001
+                    avail_margin = None
+                break
     open_count = len(exch_pos) if live else sum(1 for c in state["coins"].values() if c["position"])
 
-    # 初始化/补齐币子账户权益（实盘用账户 totalEq/N；dry-run 用 10000 占位）
+    # 初始化/补齐币子账户权益（仅作记账；实盘仓位按总权益算）
     if not state["coins"]:
         per = (total_eq / len(core.SYMS)) if live else 10000.0
         state["coins"] = {k: {"inst": inst, "equity": per if per > 0 else 10000.0, "position": None}
@@ -409,7 +431,7 @@ def cmd_step(demo=False, dry_run=False):
                     print(f"[dry-run] 将平仓 {key} {tag} @ ~{px_now:.6g}")
         else:
             # 新开仓
-            if delay_min > 60 or not state["coins"][key]["equity"]:
+            if delay_min > 60 or total_equity <= 0:
                 continue
             if live and inst in exch_pos:
                 print(f"[warn] {key} 交易所有持仓但状态无记录，跳过开仓（请人工核对）")
@@ -425,21 +447,22 @@ def cmd_step(demo=False, dry_run=False):
                 if not px or not ev["atr1"] > 0 or key not in infos:
                     continue
                 info = infos[key]
-                pl = plan_order(coin["equity"], px, ev["atr1"], info)
+                pl = plan_order(total_equity, avail_margin, px, ev["atr1"], info)
                 if not pl:
-                    print(f"[warn] {key} {tag} 信号但名义/张数不足，跳过：equity={coin['equity']:.1f} px={px} atr={ev['atr1']}")
+                    print(f"[warn] {key} {tag} 信号但名义/张数/保证金不足，跳过：totalEq={total_equity:.1f} avail={avail_margin} px={px} atr={ev['atr1']}")
                     continue
                 sd = stop_distance(ev["atr1"], px)
                 tick = float(info.get("tickSz", "0") or 0)
                 stop = round_tick(px - sd if side == 1 else px + sd, tick) if tick > 0 else (px - sd if side == 1 else px + sd)
                 nod = {"instId": inst, "side": "buy" if side == 1 else "sell", "contracts": pl["contracts"],
                        "entry_px": px, "stop": stop, "stop_pct": round(sd / px * 100, 2),
-                       "notional": pl["notional"], "risk_pct": pl["risk_pct"]}
+                       "notional": round(pl["notional"], 2), "leverage": pl["leverage"],
+                       "margin": round(pl["margin"], 2), "risk_pct_total": round(pl["risk_pct"], 2)}
                 if dry_run or not live:
                     print("[plan]", json.dumps(nod, ensure_ascii=False))
                     break
                 try:
-                    c.set_leverage(inst, LEVERAGE, "isolated")
+                    c.set_leverage(inst, pl["leverage"], "isolated")
                     cl = f"v4{int(time.time()*1000)}{key}"
                     resp = c.place_entry(inst, nod["side"], nod["contracts"], stop, cl)
                     ok = str(resp.get("code")) == "0"
@@ -450,8 +473,11 @@ def cmd_step(demo=False, dry_run=False):
                         coin["position"] = {"side": side, "entry_bar_ts": bar_ts,
                                             "entry_price": px, "stop": stop, "qty": qty_coin,
                                             "contracts": pl["contracts"], "notional": pl["notional"],
+                                            "leverage": pl["leverage"], "margin": pl["margin"],
                                             "entry_fee": pl["notional"] * FEE, "clOrdId": cl,
                                             "opened_at": core._iso(now)}
+                        if avail_margin is not None:
+                            avail_margin = max(0.0, avail_margin - pl["margin"])
                         log_event({"type": "entry", "ts": core._iso(now), "bar": core._utc(bar_ts), "coin": key,
                                    "side": tag, **nod, "clOrdId": cl})
                     else:
