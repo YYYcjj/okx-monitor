@@ -1,0 +1,58 @@
+name: v4 paper executor
+
+# 纸面执行器（只记录，不下单）：
+#   1) 每次 Trend Candidate Watch 完成时触发（含外部 cron-job 每 15 分钟一次的 workflow_dispatch）
+#   2) 修改 v4 脚本 / 本 workflow 时触发
+#   3) 手动 workflow_dispatch
+# 同一根 1h K 线只处理一次（v4/paper_v4/state.json 里的 last_processed_bar）；无新 K 线时秒退、不产生提交。
+on:
+  workflow_run:
+    workflows: ["Trend Candidate Watch"]
+    types: [completed]
+  push:
+    paths:
+      - '.github/workflows/v4-paper.yml'
+      - 'v4/paper_executor.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v4-paper
+  cancel-in-progress: false
+
+jobs:
+  paper-step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps
+        run: pip install numpy requests --quiet
+
+      - name: v4 paper step (paper only, no orders)
+        run: python v4/paper_executor.py step --late-ok
+
+      - name: Commit paper state
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A v4/paper_v4
+          if git diff --cached --quiet; then
+            echo "no paper change"
+          else
+            git commit -m "chore: v4 paper step [skip ci]"
+            git pull --rebase origin main || true
+            git push
+          fi

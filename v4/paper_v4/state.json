@@ -1,0 +1,25 @@
+{
+ "created_at": "2026-12-29 23:37:27",
+ "updated_at": null,
+ "last_processed_bar": null,
+ "config": {
+  "leverage": 3.0,
+  "risk_pct": 5.0,
+  "fee": 0.0004,
+  "depth_atr": [1.2, 2.4],
+  "vol_mult": 0.9,
+  "stop_atr": 2.0,
+  "exit_buf_atr": 1.5,
+  "exit_confirm_bars": 2
+ },
+ "coins": {
+  "BTC": {"inst": "BTC-USDT-SWAP", "equity": 10000.0, "position": null},
+  "ETH": {"inst": "ETH-USDT-SWAP", "equity": 10000.0, "position": null},
+  "SOL": {"inst": "SOL-USDT-SWAP", "equity": 10000.0, "position": null},
+  "ZEC": {"inst": "ZEC-USDT-SWAP", "equity": 10000.0, "position": null},
+  "XRP": {"inst": "XRP-USDT-SWAP", "equity": 10000.0, "position": null},
+  "NEAR": {"inst": "NEAR-USDT-SWAP", "equity": 10000.0, "position": null},
+  "TRX": {"inst": "TRX-USDT-SWAP", "equity": 10000.0, "position": null}
+ },
+ "notes": "cloud runner (GitHub Actions v4-paper.yml)"
+}
