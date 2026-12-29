@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""v4 实盘执行器（OKX v5 REST；支持模拟盘 / 实盘）。
+
+与纸面执行器同一套信号（复用 v4_cloud.build_data / evaluate）：
+  入场：方向门+4h区+1h确认K+深度1.2–2.4×ATR+量能≥0.9×前20均量 → 下一根 1h 开盘市价入场（挂带 2×ATR 止损）
+  仓位：nominal = min(3×coin_equity, 5%×coin_equity/stop_frac)，按合约张数取整
+  离场：连续 2 根 1h 收盘破结构∓1.5×ATR → 市价平仓并撤挂单；交易所端条件止损兜底（断线也能止损）
+
+用法：
+  python3 v4_exec.py plan            # 只评估并打印"若触发将下的单"，不需要 key
+  python3 v4_exec.py check           # 查账户余额/持仓/合约规格（需要 key）
+  python3 v4_exec.py step            # 实盘：先只做对账与离场，再看入场
+  python3 v4_exec.py step --demo     # 模拟盘（OKX 模拟盘 API）
+  python3 v4_exec.py step --dry-run  # 只打印要发的请求，不发单
+
+密钥：环境变量 OKX_API_KEY / OKX_API_SECRET / OKX_API_PASSPHRASE（或同目录 v4_keys.env，chmod 600，勿提交）
+      OKX_DEMO=1 或 --demo 时带 x-simulated-trading: 1。
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import math
+import os
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import v4_cloud as core  # noqa: E402
+
+OKX = "https://www.okx.com"
+KEYS_FILE = HERE / "v4_keys.env"
+LIVE_DIR = HERE / "live_v4"
+STATE_FILE = LIVE_DIR / "state.json"
+EVENTS_FILE = LIVE_DIR / "events.jsonl"
+LEVERAGE = 3
+RISK_PCT = 5.0
+FEE = 0.0004  # 记录用（真实手续费按账户等级，taker 约 0.05%）
+MIN_NOTIONAL = 20.0  # 名义太小不值得（OKX 最小张数之外的保护）
+
+
+# ── 密钥 ──────────────────────────────────────────────────────────────────────
+def load_keys():
+    env = {}
+    if KEYS_FILE.exists():
+        for line in KEYS_FILE.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            env[k.strip()] = v.strip().strip('"').strip("'")
+    for k in ("OKX_API_KEY", "OKX_API_SECRET", "OKX_API_PASSPHRASE", "OKX_DEMO"):
+        if os.environ.get(k) and k not in env:
+            env[k] = os.environ[k]
+    return env
+
+
+def _iso_now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + f"{datetime.now(timezone.utc).microsecond // 1000:03d}Z"
+
+
+class Okx:
+    def __init__(self, key="", secret="", passphrase="", demo=False):
+        self.key, self.secret, self.passphrase, self.demo = key, secret, passphrase, demo
+        self._proxy = None
+        self._inst = {}
+
+    def _http(self, method, path, params=None, body=None, auth=True, timeout=15):
+        """带代理回退的 HTTP；返回 (status_code, json)。"""
+        qs = ""
+        if params:
+            qs = "?" + "&".join(f"{k}={v}" for k, v in params.items())
+        url = OKX + path + qs
+        data = json.dumps(body, separators=(",", ":")) if body is not None else ""
+        headers = {"Content-Type": "application/json"}
+        if auth:
+            ts = _iso_now()
+            msg = ts + method.upper() + path + qs + data
+            sign = base64.b64encode(hmac.new(self.secret.encode(), msg.encode(), hashlib.sha256).digest()).decode()
+            headers.update({"OK-ACCESS-KEY": self.key, "OK-ACCESS-SIGN": sign, "OK-ACCESS-TIMESTAMP": ts,
+                            "OK-ACCESS-PASSPHRASE": self.passphrase})
+            if self.demo:
+                headers["x-simulated-trading"] = "1"
+        order = [self._proxy] + [p for p in core.PROXIES if p != self._proxy]
+        errs = []
+        for px in order:
+            try:
+                s = requests.Session()
+                s.trust_env = False
+                if px:
+                    s.proxies = {"http": px, "https": px}
+                r = s.request(method, url, headers=headers, data=(data.encode() if data else None), timeout=timeout)
+                self._proxy = px
+                return r.status_code, r.json()
+            except Exception as e:  # noqa: BLE001
+                errs.append(f"{px or 'direct'}: {type(e).__name__}: {str(e)[:80]}")
+        raise RuntimeError("OKX http failed: " + " | ".join(errs))
+
+    def public(self, path, params=None):
+        st, d = self._http("GET", path, params=params, auth=False)
+        if str(d.get("code")) != "0":
+            raise RuntimeError(f"OKX {path}: {d.get('code')} {d.get('msg')}")
+        return d.get("data") or []
+
+    def private(self, method, path, params=None, body=None):
+        if not self.key:
+            raise RuntimeError("缺少 API key（OKX_API_KEY / OKX_API_SECRET / OKX_API_PASSPHRASE）")
+        st, d = self._http(method, path, params=params, body=body, auth=True)
+        if st == 401 or str(d.get("code")) in ("50111", "50113", "50101", "50104", "50105", "50106", "50107", "50108", "50109"):
+            raise RuntimeError(f"OKX 认证/权限错误 [{st}] {d.get('code')} {d.get('msg')}")
+        return d
+
+    # 业务封装
+    def instrument(self, inst):
+        if inst not in self._inst:
+            d = self.public("/api/v5/public/instruments", {"instType": "SWAP", "instId": inst})
+            if not d:
+                raise RuntimeError("instrument not found " + inst)
+            self._inst[inst] = d[0]
+        return self._inst[inst]
+
+    def balance(self):
+        d = self.private("GET", "/api/v5/account/balance")
+        data = d.get("data") or []
+        return data[0] if data else {}
+
+    def positions(self):
+        d = self.private("GET", "/api/v5/account/positions", {"instType": "SWAP"})
+        return d.get("data") or []
+
+    def set_leverage(self, inst, lever=LEVERAGE, mgn="isolated"):
+        return self.private("POST", "/api/v5/account/set-leverage",
+                            body={"instId": inst, "lever": str(lever), "mgnMode": mgn})
+
+    def place_entry(self, inst, side, contracts, sl_trigger, cl_ord_id):
+        # side: "buy" / "sell"；attachAlgoOrds 条件止损（触发后市价）
+        body = {"instId": inst, "tdMode": "isolated", "side": side, "ordType": "market",
+                "sz": str(contracts), "clOrdId": cl_ord_id,
+                "attachAlgoOrds": [{"slTriggerPx": f"{sl_trigger:.10g}", "slOrdPx": "-1"}]}
+        return self.private("POST", "/api/v5/trade/order", body=body)
+
+    def algo_pending(self, inst):
+        d = self.private("GET", "/api/v5/trade/orders-algo-pending",
+                         {"instType": "SWAP", "instId": inst, "ordType": "conditional"})
+        return d.get("data") or []
+
+    def cancel_algos(self, inst):
+        items = self.algo_pending(inst)
+        if not items:
+            return None
+        return self.private("POST", "/api/v5/trade/cancel-algos",
+                            body=[{"instId": inst, "algoId": x["algoId"]} for x in items])
+
+    def close_position(self, inst):
+        return self.private("POST", "/api/v5/trade/close-position", body={"instId": inst, "mgnMode": "isolated"})
+
+
+# ── 仓位换算 ─────────────────────────────────────────────────────────────────
+def contracts_for(inst_info, notional, price):
+    """名义 → 张数（按 lotSz 向下取整，且 >= minSz）。"""
+    ct_val = float(inst_info.get("ctVal", 0) or 0)
+    lot = float(inst_info.get("lotSz", "1") or 1)
+    min_sz = float(inst_info.get("minSz", lot) or lot)
+    if ct_val <= 0 or price <= 0:
+        return 0.0
+    raw = notional / (ct_val * price)
+    lots = math.floor(raw / lot + 1e-9)
+    sz = lots * lot
+    if sz < min_sz:
+        return 0.0
+    return round(sz, 8)
+
+
+def plan_order(equity, price, atr, inst_info):
+    """返回 (side-independent) notional, stop_frac, contracts 或 None。"""
+    stop_frac = 2.0 * atr / price
+    if stop_frac <= 0:
+        return None
+    notional = min(LEVERAGE * equity, (RISK_PCT / 100.0) * equity / stop_frac)
+    contracts = contracts_for(inst_info, notional, price)
+    if contracts <= 0:
+        return None
+    # 用取整后的张数反算真实名义和风险
+    actual_notional = contracts * float(inst_info["ctVal"]) * price
+    if actual_notional < MIN_NOTIONAL:
+        return None
+    return {"notional": actual_notional, "contracts": contracts, "stop_frac": stop_frac,
+            "risk_pct": stop_frac * actual_notional / equity * 100 if equity else 0}
+
+
+# ── 状态 ──────────────────────────────────────────────────────────────────────
+def load_state():
+    LIVE_DIR.mkdir(parents=True, exist_ok=True)
+    if STATE_FILE.exists():
+        return json.loads(STATE_FILE.read_text())
+    return {"created_at": core._iso(time.time()), "last_processed_bar": None, "coins": {}, "mode": None}
+
+
+def save_state(st):
+    LIVE_DIR.mkdir(parents=True, exist_ok=True)
+    st["updated_at"] = core._iso(time.time())
+    tmp = STATE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, ensure_ascii=False, indent=1, default=float))
+    os.replace(tmp, STATE_FILE)
+
+
+def log_event(ev):
+    LIVE_DIR.mkdir(parents=True, exist_ok=True)
+    with EVENTS_FILE.open("a") as f:
+        f.write(json.dumps(ev, ensure_ascii=False, default=float) + "\n")
+
+
+def cmd_plan():
+    """只评估当前信号并打印若触发会下的单（不依赖 key）。"""
+    now = time.time()
+    for key, inst in core.SYMS.items():
+        data, meta = core.build_data(inst, now)
+        ev = core.evaluate(data)
+        px = meta["forming_open"] or ev["price"]
+        for side, tag in ((1, "long"), (-1, "short")):
+            sr = ev["sides"][tag]
+            if sr["signal"]:
+                stop = px - 2 * ev["atr1"] if side == 1 else px + 2 * ev["atr1"]
+                print(f"{key} {tag} SIGNAL px={px:.6g} stop={stop:.6g} depth={sr['depth_atr']:.2f} vol={sr['vol_ratio']:.2f}")
+        print(f"{key:4s} gate={ev['gate']:+d} px={ev['price']:.6g} "
+              f"long[sig={int(ev['sides']['long']['signal'])} d={None if ev['sides']['long']['depth_atr'] is None else round(ev['sides']['long']['depth_atr'],2)}] "
+              f"short[sig={int(ev['sides']['short']['signal'])}]")
+
+
+def cmd_check(demo):
+    k = load_keys()
+    c = Okx(k.get("OKX_API_KEY", ""), k.get("OKX_API_SECRET", ""), k.get("OKX_API_PASSPHRASE", ""),
+            demo or k.get("OKX_DEMO") == "1")
+    if not c.key:
+        print("未配置 key：在 v4_keys.env 或环境变量里设置 OKX_API_KEY / OKX_API_SECRET / OKX_API_PASSPHRASE"
+              "（加 OKX_DEMO=1 走模拟盘）。")
+        return
+    b = c.balance()
+    print("账户 totalEq(USD):", b.get("totalEq"), "| 模式:", "模拟盘" if c.demo else "实盘")
+    pos = c.positions()
+    print("当前持仓:", [(p.get("instId"), p.get("posSide"), p.get("pos"), p.get("avgPx"), p.get("upl")) for p in pos] or "无")
+    for key, inst in core.SYMS.items():
+        info = c.instrument(inst)
+        print(f"  {inst:14s} ctVal={info['ctVal']} lotSz={info['lotSz']} minSz={info['minSz']} "
+              f"mmr={info.get('mmr')} state={info['state']}")
+
+
+def cmd_step(demo=False, dry_run=False):
+    k = load_keys()
+    c = Okx(k.get("OKX_API_KEY", ""), k.get("OKX_API_SECRET", ""), k.get("OKX_API_PASSPHRASE", ""),
+            demo or k.get("OKX_DEMO") == "1")
+    live = bool(c.key) and not dry_run
+    if dry_run:
+        print("[dry-run] 不下真实单；以下仅展示计划")
+    now = time.time()
+    state = load_state()
+    # 实时评估
+    evals, metas, infos = {}, {}, {}
+    for key, inst in core.SYMS.items():
+        data, meta = core.build_data(inst, now)
+        ev = core.evaluate(data)
+        evals[key] = ev
+        metas[key] = meta
+        try:
+            infos[key] = c.instrument(inst)
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] instrument {inst} 获取失败: {e}")
+    ts_list = [e["bar_ts"] for e in evals.values()]
+    bar_ts = max(set(ts_list), key=ts_list.count)
+    if state.get("last_processed_bar") == bar_ts:
+        print(f"[{core._iso(now)}] already processed bar {core._utc(bar_ts)} UTC")
+        return
+    delay_min = (now - (bar_ts + 3600)) / 60.0
+    if delay_min > 60:
+        print(f"[warn] 当前距 K 线收盘 {delay_min:.1f} 分钟，超过 60 分钟不再新开仓（仍处理离场/对账）")
+
+    # 账户与持仓对账
+    bal = c.balance() if live else {}
+    pos_list = c.positions() if live else []
+    exch_pos = {}
+    for p in pos_list:
+        inst = p.get("instId")
+        sz = float(p.get("pos", "0") or 0)
+        if abs(sz) > 0:
+            exch_pos[inst] = p
+    total_eq = float(bal.get("totalEq") or 0) if live else 0.0
+
+    # 初始化币子账户权益（实盘用账户 totalEq/7；dry-run 用 10000 占位）
+    if not state["coins"]:
+        per = (total_eq / len(core.SYMS)) if live else 10000.0
+        state["coins"] = {k: {"inst": inst, "equity": per if per > 0 else 10000.0, "position": None}
+                          for k, inst in core.SYMS.items()}
+        if live:
+            print(f"初始化虚拟子账户：totalEq={total_eq} / 7 = {per:.1f} U")
+
+    for key, coin in state["coins"].items():
+        inst = coin["inst"]
+        ev, meta = evals[key], metas[key]
+        pos = coin["position"]
+        if pos:
+            tag = "long" if pos["side"] == 1 else "short"
+            # 交易所已无持仓（被条件止损打掉 / 手动平仓）
+            if live and inst not in exch_pos:
+                exit_px = pos["stop"]
+                sign = 1 if pos["side"] == 1 else -1
+                pnl = sign * (exit_px - pos["entry_price"]) * pos["qty"] - pos["entry_fee"] - pos["qty"] * exit_px * FEE
+                coin["equity"] += pnl
+                coin["position"] = None
+                rec = {"type": "exit", "ts": core._iso(now), "bar": core._utc(bar_ts), "coin": key, "side": tag,
+                       "reason": "exchange_sl_or_manual", "exit_price": exit_px, "pnl_est": float(pnl),
+                       "equity_after": float(coin["equity"])}
+                log_event(rec)
+                print("EXIT(exchange)", json.dumps(rec, ensure_ascii=False))
+                continue
+            # v4 离场条件（连续2根收盘确认）
+            if ev["sides"][tag]["exit_now"]:
+                px_now = ev["price"]
+                if live:
+                    try:
+                        c.cancel_algos(inst)
+                        c.close_position(inst)
+                        sign = 1 if pos["side"] == 1 else -1
+                        pnl = sign * (px_now - pos["entry_price"]) * pos["qty"] - pos["entry_fee"] - pos["qty"] * px_now * FEE
+                        coin["equity"] += pnl
+                        coin["position"] = None
+                        rec = {"type": "exit", "ts": core._iso(now), "bar": core._utc(bar_ts), "coin": key, "side": tag,
+                               "reason": "exit_confirm2", "exit_price": px_now, "pnl_est": float(pnl),
+                               "equity_after": float(coin["equity"])}
+                        log_event(rec)
+                        print("EXIT", json.dumps(rec, ensure_ascii=False))
+                    except Exception as e:  # noqa: BLE001
+                        print(f"[ERROR] 平仓 {key} 失败: {e}")
+                else:
+                    print(f"[dry-run] 将平仓 {key} {tag} @ ~{px_now:.6g}")
+        else:
+            # 新开仓
+            if delay_min > 60 or not state["coins"][key]["equity"]:
+                continue
+            if live and inst in exch_pos:
+                print(f"[warn] {key} 交易所有持仓但状态无记录，跳过开仓（请人工核对）")
+                continue
+            for side, tag in ((1, "long"), (-1, "short")):
+                sr = ev["sides"][tag]
+                if not sr["signal"]:
+                    continue
+                px = meta["forming_open"] if (meta["forming_open"] and meta["forming_ts"] == bar_ts + 3600) else ev["price"]
+                if not px or not ev["atr1"] > 0 or key not in infos:
+                    continue
+                info = infos[key]
+                pl = plan_order(coin["equity"], px, ev["atr1"], info)
+                if not pl:
+                    print(f"[warn] {key} {tag} 信号但名义/张数不足，跳过：equity={coin['equity']:.1f} px={px} atr={ev['atr1']}")
+                    continue
+                stop = px - 2 * ev["atr1"] if side == 1 else px + 2 * ev["atr1"]
+                nod = {"instId": inst, "side": "buy" if side == 1 else "sell", "contracts": pl["contracts"],
+                       "entry_px": px, "stop": stop, "notional": pl["notional"], "risk_pct": pl["risk_pct"]}
+                if dry_run or not live:
+                    print("[plan]", json.dumps(nod, ensure_ascii=False))
+                    break
+                try:
+                    c.set_leverage(inst, LEVERAGE, "isolated")
+                    cl = f"v4{int(time.time()*1000)}{key}"
+                    resp = c.place_entry(inst, nod["side"], nod["contracts"], stop, cl)
+                    ok = str(resp.get("code")) == "0"
+                    print("ENTRY", "OK" if ok else "FAIL", json.dumps(resp, ensure_ascii=False)[:500])
+                    if ok:
+                        qty_coin = pl["contracts"] * float(info["ctVal"])
+                        coin["position"] = {"side": side, "entry_bar_ts": bar_ts,
+                                            "entry_price": px, "stop": stop, "qty": qty_coin,
+                                            "contracts": pl["contracts"], "notional": pl["notional"],
+                                            "entry_fee": pl["notional"] * FEE, "clOrdId": cl,
+                                            "opened_at": core._iso(now)}
+                        log_event({"type": "entry", "ts": core._iso(now), "bar": core._utc(bar_ts), "coin": key,
+                                   "side": tag, **nod, "clOrdId": cl})
+                    else:
+                        log_event({"type": "entry_fail", "ts": core._iso(now), "coin": key, "side": tag,
+                                   "resp": resp})
+                except Exception as e:  # noqa: BLE001
+                    print(f"[ERROR] 开仓 {key} 失败: {e}")
+                    log_event({"type": "entry_error", "ts": core._iso(now), "coin": key, "error": str(e)[:300]})
+                break
+
+    if live:
+        state["last_processed_bar"] = bar_ts
+        state["mode"] = "demo" if c.demo else "live"
+        save_state(state)
+    print("done. bar", core._utc(bar_ts), "state:", json.dumps(
+        {k: {"eq": round(v["equity"], 1), "pos": (None if not v["position"] else (v["position"]["side"], v["position"]["contracts"]))}
+         for k, v in state["coins"].items()}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "plan"
+    demo = "--demo" in sys.argv
+    if cmd == "plan":
+        cmd_plan()
+    elif cmd == "check":
+        cmd_check(demo)
+    elif cmd == "step":
+        cmd_step(demo=demo, dry_run="--dry-run" in sys.argv)
+    else:
+        print(__doc__)
