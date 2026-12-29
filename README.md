@@ -258,3 +258,10 @@ python strategy_engine.py --loop --interval 900
 - 消息面候选在评分前过滤该白名单（原来Top3恰好均在白名单）；技术面在热门Top50之后再过滤白名单，当前7个候选、方向门通过1个。
 - 页面扫描范围显示「热门Top50 · 47个 · 回测正7个」，覆盖行显示「回测正候选池7个」。
 - 只改了推荐展示，不改v2策略回测口径。
+
+### 2026-12-29：PushPlus 接到 v2 推送
+
+- 停用 `trend-watch.yml` 里旧的 `scan` job（`scan_trend.py` 旧七门每日去重 PushPlus）。
+- 保留原有 `watchlist-push.yml` 的每日指标推送。
+- 在 `charts` job 的 Build news radar data 后新增 `notify_v2.py`（使用同一个 `PUSHPLUS_TOKEN`）：每日北京时间08:00后第一次运行发送“消息面Top3+技术面Top3”摘要；若出现新的 v2 已确认信号，立即额外发送；确认信号按活跃集去重，消失后清除活跃集。
+- 新状态文件 `v2_push_state.json` 由工作流自动提交；`notify_v2.py` 仅用 PushPlus，不自动下单。
