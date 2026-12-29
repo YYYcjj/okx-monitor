@@ -2,6 +2,15 @@ name: PushPlus Test
 
 on:
   workflow_dispatch:
+    inputs:
+      callback_url:
+        description: 'Optional callback URL for the delivery result'
+        required: false
+        default: ''
+      channel:
+        description: 'Optional PushPlus channel, e.g. wechat'
+        required: false
+        default: ''
 
 jobs:
   send-test:
@@ -11,6 +20,8 @@ jobs:
       - name: Send PushPlus test message
         env:
           PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN || '' }}
+          CALLBACK_URL: ${{ github.event.inputs.callback_url || '' }}
+          CHANNEL: ${{ github.event.inputs.channel || '' }}
         run: |
           python3 - <<'PY'
           import os, json, urllib.request
@@ -25,7 +36,10 @@ jobs:
                   '<p>发送时间：' + now + '</p>'
                   '<p>如果收到这条消息，说明 GitHub Actions → PushPlus → 微信 通道正常。</p>'
                   '<p style="font-size:11px;color:#666">此消息只是测试，不是交易信号。</p></div>')
-          body = json.dumps({'token': token, 'title': 'PushPlus 推送测试', 'content': html, 'template': 'html'}).encode()
+          payload = {'token': token, 'title': 'PushPlus 推送测试', 'content': html, 'template': 'html'}
+          if os.environ.get('CALLBACK_URL'): payload['callbackUrl'] = os.environ['CALLBACK_URL']
+          if os.environ.get('CHANNEL'): payload['channel'] = os.environ['CHANNEL']
+          body = json.dumps(payload).encode()
           req = urllib.request.Request('https://www.pushplus.plus/send', data=body, headers={'Content-Type':'application/json'}, method='POST')
           with urllib.request.urlopen(req, timeout=20) as r:
               raw = r.read().decode('utf-8', 'replace')
