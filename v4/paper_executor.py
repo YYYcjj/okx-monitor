@@ -6,7 +6,7 @@
   位置：4h 多触及区（回看 500 根、tol 0.75×ATR14(4h)、>=2 端点、间隔>=8、缓冲 0.25×ATR）
   时机：1h HH/HL + 回踩不破前低(<=20根) + 确认K(收盘破H、实体>=40%、收盘在边 1/3)
         过滤1：回踩深度 1.2–2.4 × ATR14(1h)
-        过滤2：确认K量能 >= 0.9 × 前 20 根 1h 均量
+        过滤2：确认K量能 >= 0.9 × 前 20 根 1h 均值
         入场：下一根 1h 开盘
   仓位：名义 = min(3×子账户权益, 5%×子账户权益/止损距离%)，手续费 0.04%/边
   止损：2×ATR14(1h)；离场：连续 2 根 1h 收盘破 结构位∓1.5×ATR14(1h)（空头对称）
@@ -57,7 +57,7 @@ def _utc(ts):
 def _request(path, params, timeout=15, rounds=4):
     """直连（云端）优先，失败/限流时整轮重试；本机测试失败时回退本地代理。"""
     global _proxy
-    order = ([_proxy] if _proxy is not None else []) + [p for p in PROXIES if p != _proxy]
+    order = [_proxy] + [p for p in PROXIES if p != _proxy]
     errs = []
     for attempt in range(rounds):
         for px in order:
