@@ -8,6 +8,7 @@
         同时持仓 ≤ 5 单（含交易所里已有的手动仓位）；双向持仓模式(long_short_mode)自动带 posSide
   离场：连续 2 根 1h 收盘破结构∓1.5×ATR → 市价平仓并撤挂单；交易所端条件止损兜底（断线也能止损）
   币种：7 币 + 2026-12-30 新增 LINK / SUI / ENA / DOGE = 11 币
+  速度：11 币并行拉数据、合约规格/行情一次拉全；入场价用实时 ticker last + 成交后回查 avgPx
 
 用法：
   python3 v4_exec.py plan            # 只评估并打印"若触发将下的单"，不需要 key
@@ -29,6 +30,7 @@ import math
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -330,18 +332,42 @@ def cmd_step(demo=False, dry_run=False):
     if dry_run:
         print("[dry-run] 不下真实单；以下仅展示计划")
     now = time.time()
+    t_start = time.time()
     state = load_state()
-    # 实时评估
+    # 实时评估：11 币并行拉数据（原来串行 88 个请求太慢）
+    def _fetch(item):
+        _k, _inst = item
+        _data, _meta = core.build_data(_inst, now)
+        return _k, _inst, core.evaluate(_data), _meta
+    with ThreadPoolExecutor(max_workers=len(core.SYMS)) as _ex:
+        _res = list(_ex.map(_fetch, list(core.SYMS.items())))
     evals, metas, infos = {}, {}, {}
+    for _k, _inst, _ev, _meta in _res:
+        evals[_k], metas[_k] = _ev, _meta
+    # 合约规格一次拉全（原来每币 1 次）
+    try:
+        for _d in c.public("/api/v5/public/instruments", {"instType": "SWAP"}):
+            if _d.get("instId") in core.SYMS.values():
+                c._inst[_d["instId"]] = _d
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] instruments prefetch 失败: {e}")
     for key, inst in core.SYMS.items():
-        data, meta = core.build_data(inst, now)
-        ev = core.evaluate(data)
-        evals[key] = ev
-        metas[key] = meta
         try:
             infos[key] = c.instrument(inst)
         except Exception as e:  # noqa: BLE001
             print(f"[warn] instrument {inst} 获取失败: {e}")
+    # 最新成交价快照（一次请求）：用于入场名义/止损，与实际下单价接近
+    px_map = {}
+    try:
+        for _tk in c.public("/api/v5/market/tickers", {"instType": "SWAP"}):
+            if _tk.get("instId") in core.SYMS.values():
+                try:
+                    px_map[_tk["instId"]] = float(_tk.get("last") or 0)
+                except Exception:  # noqa: BLE001
+                    pass
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] tickers 获取失败: {e}")
+    fetch_sec = time.time() - t_start
     ts_list = [e["bar_ts"] for e in evals.values()]
     bar_ts = max(set(ts_list), key=ts_list.count)
     if state.get("last_processed_bar") == bar_ts:
@@ -443,7 +469,7 @@ def cmd_step(demo=False, dry_run=False):
                 sr = ev["sides"][tag]
                 if not sr["signal"]:
                     continue
-                px = meta["forming_open"] if (meta["forming_open"] and meta["forming_ts"] == bar_ts + 3600) else ev["price"]
+                px = px_map.get(inst) or ev["price"]
                 if not px or not ev["atr1"] > 0 or key not in infos:
                     continue
                 info = infos[key]
@@ -469,9 +495,19 @@ def cmd_step(demo=False, dry_run=False):
                     print("ENTRY", "OK" if ok else "FAIL", json.dumps(resp, ensure_ascii=False)[:500])
                     if ok:
                         open_count += 1
+                        fill = None
+                        try:
+                            time.sleep(0.6)
+                            _od = c.private("GET", "/api/v5/trade/order", params={"instId": inst, "clOrdId": cl})
+                            _o0 = (_od.get("data") or [{}])[0]
+                            if float(_o0.get("avgPx") or 0) > 0:
+                                fill = float(_o0["avgPx"])
+                        except Exception:  # noqa: BLE001
+                            pass
+                        entry_used = fill or px
                         qty_coin = pl["contracts"] * float(info["ctVal"])
                         coin["position"] = {"side": side, "entry_bar_ts": bar_ts,
-                                            "entry_price": px, "stop": stop, "qty": qty_coin,
+                                            "entry_price": entry_used, "stop": stop, "qty": qty_coin,
                                             "contracts": pl["contracts"], "notional": pl["notional"],
                                             "leverage": pl["leverage"], "margin": pl["margin"],
                                             "entry_fee": pl["notional"] * FEE, "clOrdId": cl,
@@ -479,7 +515,8 @@ def cmd_step(demo=False, dry_run=False):
                         if avail_margin is not None:
                             avail_margin = max(0.0, avail_margin - pl["margin"])
                         log_event({"type": "entry", "ts": core._iso(now), "bar": core._utc(bar_ts), "coin": key,
-                                   "side": tag, **nod, "clOrdId": cl})
+                                   "side": tag, **nod, "clOrdId": cl, "fill_px": entry_used,
+                                   "fetch_sec": round(fetch_sec, 2), "order_delay_sec": round(time.time() - (bar_ts + 3600), 1)})
                     else:
                         log_event({"type": "entry_fail", "ts": core._iso(now), "coin": key, "side": tag,
                                    "resp": resp})
