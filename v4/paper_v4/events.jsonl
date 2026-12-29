@@ -1,1 +1,2 @@
 {"type": "init", "ts": "2026-12-29 23:49:09", "note": "cloud paper executor v4 (paper only, no orders)"}
+{"type": "run", "ts": "2026-12-30 00:05:52", "bar": "2026-12-29 15:00", "delay_min": 5.88, "entry_window_ok": true, "events": [], "total_equity_mark": 70000.0}
