@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/home/runner/work/okx-monitor/okx-monitor/v4/paper_executor.py", line 530, in <module>
+    sys.exit(step(max_entry_delay_min=60.0 if "--late-ok" in sys.argv else 10.0))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/okx-monitor/okx-monitor/v4/paper_executor.py", line 422, in step
+    data, meta = build_data(inst, now)
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/okx-monitor/okx-monitor/v4/paper_executor.py", line 111, in build_data
+    r1 = fetch_candles(inst, "1H", WANT["1H"])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/okx-monitor/okx-monitor/v4/paper_executor.py", line 89, in fetch_candles
+    data = _request("/api/v5/market/candles", params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/okx-monitor/okx-monitor/v4/paper_executor.py", line 79, in _request
+    raise RuntimeError(f"OKX {path} failed: {err}")
+RuntimeError: OKX /api/v5/market/candles failed: ProxyError: HTTPSConnectionPool(host='www.okx.com', port=443): Max retries exceeded with url: /api/v5/market/candles?instId=BTC-USDT-SWAP&bar=1H&limit=300 (Caused by ProxyError('Unable to connect to proxy', NewConnectionError("HTTPSConnection(host='127.0.0.1', port=7890): Failed to establish a new connection: [Errno 111] Connection refused")))
+---- diag ----
+https://www.okx.com/api/v5/public/time 200 {"code":"0","data":[{"ts":"1798559962353"}],"msg":""}
+https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=1H&limit=2 200 {"code":"0","data":[["1798556400000","48348.2","48403.2","47858.4","48261.9","1043113.16","10431.1316","502147848.444","0"],["1798552800000","48240","48630","48135.1","48348.2","834574.4","8345.744","
