@@ -41,11 +41,33 @@ jobs:
         run: pip install numpy requests --quiet
 
       - name: v4 paper step (paper only, no orders)
-        run: python v4/paper_executor.py step --late-ok
-
-      - name: Commit paper state
-        if: success()
+        id: paper
         run: |
+          set +e
+          python v4/paper_executor.py step --late-ok > /tmp/v4_out.txt 2>&1
+          rc=$?
+          cat /tmp/v4_out.txt
+          if [ $rc -ne 0 ]; then cp /tmp/v4_out.txt v4/paper_v4/last_run.log; fi
+          exit $rc
+
+      - name: Network diagnostics (only on failure)
+        if: failure()
+        run: |
+          python - <<'PY' >> v4/paper_v4/last_run.log 2>&1
+          import requests
+          print("---- diag ----")
+          for url in ["https://www.okx.com/api/v5/public/time", "https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=1H&limit=2"]:
+              try:
+                  r = requests.get(url, timeout=10)
+                  print(url, r.status_code, r.text[:200])
+              except Exception as e:
+                  print(url, "ERR", type(e).__name__, e)
+          PY
+
+      - name: Commit paper state / logs
+        if: always()
+        run: |
+          if [ "${{ steps.paper.outcome }}" = "success" ]; then rm -f v4/paper_v4/last_run.log; fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A v4/paper_v4
