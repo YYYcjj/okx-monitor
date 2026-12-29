@@ -6,6 +6,7 @@
   仓位：止损距离 = min(2×ATR14(1h), 3%×入场价)；名义 = min(3×币子权益, 3%×币子权益/止损距离%)，按合约张数取整
         同时持仓 ≤ 5 单（含交易所里已有的手动仓位）；逐仓 3x；双向持仓模式(long_short_mode)自动带 posSide
   离场：连续 2 根 1h 收盘破结构∓1.5×ATR → 市价平仓并撤挂单；交易所端条件止损兜底（断线也能止损）
+  币种：7 币 + 2026-12-30 新增 LINK / SUI / ENA / DOGE = 11 币
 
 用法：
   python3 v4_exec.py plan            # 只评估并打印"若触发将下的单"，不需要 key
@@ -35,6 +36,11 @@ import requests
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import v4_cloud as core  # noqa: E402
+
+# 2026-12-30 用户确认扩容白名单：LINK / SUI / ENA / DOGE（同步修改 core.SYMS，影响本文件所有循环）
+for _k, _v in {"LINK": "LINK-USDT-SWAP", "SUI": "SUI-USDT-SWAP",
+               "ENA": "ENA-USDT-SWAP", "DOGE": "DOGE-USDT-SWAP"}.items():
+    core.SYMS.setdefault(_k, _v)
 
 OKX = "https://www.okx.com"
 KEYS_FILE = HERE / "v4_keys.env"
@@ -345,13 +351,20 @@ def cmd_step(demo=False, dry_run=False):
     total_eq = float(bal.get("totalEq") or 0) if live else 0.0
     open_count = len(exch_pos) if live else sum(1 for c in state["coins"].values() if c["position"])
 
-    # 初始化币子账户权益（实盘用账户 totalEq/7；dry-run 用 10000 占位）
+    # 初始化/补齐币子账户权益（实盘用账户 totalEq/N；dry-run 用 10000 占位）
     if not state["coins"]:
         per = (total_eq / len(core.SYMS)) if live else 10000.0
         state["coins"] = {k: {"inst": inst, "equity": per if per > 0 else 10000.0, "position": None}
                           for k, inst in core.SYMS.items()}
         if live:
-            print(f"初始化虚拟子账户：totalEq={total_eq} / 7 = {per:.1f} U")
+            print(f"初始化虚拟子账户：totalEq={total_eq} / {len(core.SYMS)} = {per:.2f} U")
+    else:
+        missing = [k for k in core.SYMS if k not in state["coins"]]
+        if missing:
+            per = (total_eq / len(core.SYMS)) if live else 10000.0
+            for k in missing:
+                state["coins"][k] = {"inst": core.SYMS[k], "equity": per if per > 0 else 10000.0, "position": None}
+            print(f"[info] 新增币种子账户 {missing}，每币 {per:.2f} U")
 
     for key, coin in state["coins"].items():
         inst = coin["inst"]
