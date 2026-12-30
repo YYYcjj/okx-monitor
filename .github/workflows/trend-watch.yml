@@ -85,6 +85,8 @@ jobs:
           cp charts/charts.html /tmp/pub/charts.html
           cp charts_data.json /tmp/pub/charts_data.json
           cp intel.html intel.js intel.css intel-base.css intel_data.json /tmp/pub/
+          # v4 实盘交易看板（由 VPS 每小时 :05 生成并更新 main 下的 dashboard.html，存在才拷贝）
+          if [ -f dashboard.html ]; then cp dashboard.html /tmp/pub/dashboard.html; fi
           du -h /tmp/pub/*
 
           cd /tmp/pub
