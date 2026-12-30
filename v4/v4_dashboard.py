@@ -160,16 +160,16 @@ tr:last-child td{border-bottom:0}
       <div class="k">止损</div><div>入场价 ∓ min(2×ATR14(1h), <b>2%</b>)；入场时同时挂交易所条件止损单（断线也生效）</div>
       <div class="k">离场</div><div>连续 2 根 1h 收盘破 最近结构位 ∓1.5×ATR → 撤挂单市价平仓（无固定止盈、无时间上限）</div>
       <div class="k">锁利</div><div>已收盘 1h 浮盈达 <b>3.5R</b> → 撤旧条件止损、改挂入场价 <b>+0.4R</b>（只上调一次，前 20 笔实盘验证）</div>
-      <div class="k">仓位</div><div>单笔止损目标 = <b>总账户权益 3%</b>（2% 止损上限 + 6x 杠杆下实际约 2.4%）；名义 = 3%权益 ÷ 止损距离%；逐仓杠杆 2–6x；每笔保证金 ≤ 总权益/5；同时持仓 ≤ <b>5</b> 单</div>
+      <div class="k">仓位</div><div>单笔止损目标 = <b>总账户权益 1.5%</b>（宽止损单实际 1.5%、窄止损单被 1.2× 名义上限托住 ≤1.2%）；名义 = 1.5%权益 ÷ 止损距离%；逐仓杠杆 2–6x；每笔保证金 ≤ 总权益/5；同时持仓 ≤ <b>5</b> 单</div>
       <div class="k">标的</div><div>11 币：BTC · ETH · SOL · ZEC · XRP · NEAR · TRX · LINK · SUI · ENA · DOGE（OKX USDT 永续）</div>
     </div>
 
     <h2><span class="bar"></span>回测参考（样本内，不代表未来）</h2>
     <div class="grid g3">
       <div class="card"><div class="k">v4 · 7 币 · 2022-06→2026-12</div><div class="v">+268.0%</div><div class="s">287 笔 · 胜率 25.4% · PF 2.97 · 最大回撤 −14.36% · 1x 名义逐币复利</div></div>
-      <div class="card"><div class="k">11 币 · 现规则（2% + 锁利）MTM 重放</div><div class="v">629,398 U</div><div class="s">起始 180.86 → 最大回撤 −62.3% · 胜率 27.6%（3.5R→+0.4R 收盘判定）</div></div>
-      <div class="card"><div class="k">11 币 · 对照（2% 无锁利）</div><div class="v">475,570 U</div><div class="s">起始 180.86 → 最大回撤 −66.0% · 胜率 22.3%（事件驱动 MTM）</div></div>
-      <div class="card"><div class="k">11 币 · 对照（止损≤3% 无锁利）</div><div class="v">265,630 U</div><div class="s">起始 180.86 → 最大回撤 −71.1% · 胜率 24.3%</div></div>
+      <div class="card"><div class="k">11 币 · 现规则（风险1.5% + 2% + 锁利）</div><div class="v">3,754,793 U</div><div class="s">起始 180.86 → 最大回撤 −41.6% · 胜率 27.6% · 2024/2025/2026 均高于 3% 风险</div></div>
+      <div class="card"><div class="k">11 币 · 对照（风险3% + 2% + 锁利）</div><div class="v">629,398 U</div><div class="s">起始 180.86 → 最大回撤 −62.3% · 胜率 27.6%（旧配置）</div></div>
+      <div class="card"><div class="k">11 币 · 对照（风险3% + 2% 无锁利）</div><div class="v">475,570 U</div><div class="s">起始 180.86 → 最大回撤 −66.0% · 胜率 22.3%</div></div>
     </div>
     <div class="card rule" style="margin-top:10px">
       风险提示：以上全是<b>样本内</b>回测（含极端大单，如单笔 +96.9R），实盘会遇到滑点/手续费/资金费、连亏（25% 胜率下 10 连亏约 −26%）与深回撤（−50%~−70% 量级）。当前实盘刚开始，尚无成交样本，别把回测当收益承诺。
