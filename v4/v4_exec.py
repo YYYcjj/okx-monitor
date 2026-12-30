@@ -7,6 +7,7 @@
         名义 = 3%×总权益 ÷ 止损距离%；逐仓杠杆 2–6x（实际取 5–6x）；每笔保证金 ≤ 总权益/5（尽量留 5 笔空间）
         同时持仓 ≤ 5 单（含交易所里已有的手动仓位）；双向持仓模式(long_short_mode)自动带 posSide
   离场：连续 2 根 1h 收盘破结构∓1.5×ATR → 市价平仓并撤挂单；交易所端条件止损兜底（断线也能止损）
+  锁利：浮盈达 3.5R（已收盘 1h 收盘价判定）→ 撤旧条件止损、改挂入场价 +0.4R（只上调一次；前 20 笔实盘验证）
   币种：7 币 + 2026-12-30 新增 LINK / SUI / ENA / DOGE = 11 币
   速度：11 币并行拉数据、合约规格/行情一次拉全；入场价用实时 ticker last + 成交后回查 avgPx
 
@@ -58,6 +59,8 @@ MARGIN_SLOTS = 5           # 保证金按 5 笔同时持仓分配：每笔保证
 LEVERAGE_MIN, LEVERAGE_MAX = 2, 6   # 逐仓杠杆范围
 FEE = 0.0004  # 记录用（真实手续费按账户等级，taker 约 0.05%）
 MIN_NOTIONAL = 20.0  # 名义太小不值得（OKX 最小张数之外的保护）
+LOCK_TRIGGER_R = 3.5  # 浮盈达 3.5R（已收盘 1h 收盘价）触发锁利
+LOCK_PROFIT_R = 0.4   # 锁利后止损 = 入场价 ± 0.4R（只上调一次）
 
 
 # ── 密钥 ──────────────────────────────────────────────────────────────────────
@@ -194,6 +197,16 @@ class Okx:
             return None
         return self.private("POST", "/api/v5/trade/cancel-algos",
                             body=[{"instId": inst, "algoId": x["algoId"]} for x in items])
+
+    def place_stop_algo(self, inst, contracts, sl_trigger, close_side, pos_side=None):
+        """单独挂条件止损单（锁利时替换旧止损单）。close_side: 平多=sell / 平空=buy。"""
+        tick = float(self.instrument(inst).get("tickSz", "0") or 0)
+        sl_str = fmt_tick(round_tick(sl_trigger, tick), tick) if tick > 0 else f"{sl_trigger:.10g}"
+        body = {"instId": inst, "tdMode": "isolated", "side": close_side, "ordType": "conditional",
+                "sz": str(contracts), "slTriggerPx": sl_str, "slOrdPx": "-1"}
+        if self.hedge_mode() and pos_side:
+            body["posSide"] = pos_side
+        return self.private("POST", "/api/v5/trade/order-algo", body=body)
 
     def close_position(self, inst, pos_side=None):
         body = {"instId": inst, "mgnMode": "isolated"}
@@ -460,6 +473,52 @@ def cmd_step(demo=False, dry_run=False):
                         print(f"[ERROR] 平仓 {key} 失败: {e}")
                 else:
                     print(f"[dry-run] 将平仓 {key} {tag} @ ~{px_now:.6g}")
+            # 浮盈锁利：已收盘 1h 收盘价达 3.5R → 撤旧条件止损、改挂 +0.4R（只上调一次）
+            init_dist = pos.get("init_dist") or abs(pos["entry_price"] - pos["stop"])
+            sgn = 1 if pos["side"] == 1 else -1
+            trig_px = pos["entry_price"] + sgn * LOCK_TRIGGER_R * init_dist
+            new_stop_raw = pos["entry_price"] + sgn * LOCK_PROFIT_R * init_dist
+            reached = (ev["price"] >= trig_px) if pos["side"] == 1 else (ev["price"] <= trig_px)
+            improved = (new_stop_raw > pos["stop"]) if pos["side"] == 1 else (new_stop_raw < pos["stop"])
+            if reached and improved and not pos.get("locked"):
+                tick = float(infos[key].get("tickSz", "0") or 0) if key in infos else 0.0
+                new_stop = round_tick(new_stop_raw, tick) if tick > 0 else new_stop_raw
+                old_stop = pos["stop"]
+                close_side = "sell" if pos["side"] == 1 else "buy"
+                ps = "long" if pos["side"] == 1 else "short"
+                if live:
+                    try:
+                        c.cancel_algos(inst)
+                        resp = c.place_stop_algo(inst, pos["contracts"], new_stop, close_side, ps)
+                        ok = str(resp.get("code")) == "0"
+                        if ok:
+                            pos["stop"] = new_stop
+                            pos["locked"] = True
+                            pos["locked_at"] = core._iso(now)
+                            rec = {"type": "lock", "ts": core._iso(now), "bar": core._utc(bar_ts), "coin": key,
+                                   "side": tag, "trigger_px": round(trig_px, 8), "close_px": ev["price"],
+                                   "old_stop": old_stop, "new_stop": new_stop, "lock_r": LOCK_PROFIT_R,
+                                   "resp_code": resp.get("code")}
+                            log_event(rec)
+                            print("LOCK", json.dumps(rec, ensure_ascii=False))
+                        else:
+                            print(f"[ERROR] 锁利挂单 {key} 失败: {json.dumps(resp, ensure_ascii=False)[:300]}")
+                            log_event({"type": "lock_fail", "ts": core._iso(now), "coin": key, "resp": resp})
+                            try:
+                                c.place_stop_algo(inst, pos["contracts"], old_stop, close_side, ps)
+                                print(f"[recover] {key} 已恢复原止损 {old_stop}")
+                            except Exception as e2:  # noqa: BLE001
+                                print(f"[ERROR] 恢复原止损 {key} 失败: {e2}")
+                    except Exception as e:  # noqa: BLE001
+                        print(f"[ERROR] 锁利 {key} 失败: {e}")
+                        log_event({"type": "lock_error", "ts": core._iso(now), "coin": key, "error": str(e)[:300]})
+                        try:
+                            c.place_stop_algo(inst, pos["contracts"], old_stop, close_side, ps)
+                            print(f"[recover] {key} 已恢复原止损 {old_stop}")
+                        except Exception as e2:  # noqa: BLE001
+                            print(f"[ERROR] 恢复原止损 {key} 失败: {e2}")
+                else:
+                    print(f"[dry-run] 将锁利 {key} {tag}: stop {old_stop} -> {new_stop:.6g} (触发价 {trig_px:.6g}, 收盘 {ev['price']:.6g})")
         else:
             # 新开仓
             if delay_min > 60 or total_equity <= 0:
@@ -516,6 +575,7 @@ def cmd_step(demo=False, dry_run=False):
                                             "contracts": pl["contracts"], "notional": pl["notional"],
                                             "leverage": pl["leverage"], "margin": pl["margin"],
                                             "entry_fee": pl["notional"] * FEE, "clOrdId": cl,
+                                            "init_dist": sd, "locked": False,
                                             "opened_at": core._iso(now)}
                         if avail_margin is not None:
                             avail_margin = max(0.0, avail_margin - pl["margin"])
