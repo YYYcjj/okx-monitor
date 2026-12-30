@@ -370,6 +370,9 @@ def cmd_step(demo=False, dry_run=False):
     fetch_sec = time.time() - t_start
     ts_list = [e["bar_ts"] for e in evals.values()]
     bar_ts = max(set(ts_list), key=ts_list.count)
+    stale = [k for k, e in evals.items() if e["bar_ts"] != bar_ts]
+    if stale:
+        print(f"[warn] 行情滞后币 {stale}，本轮跳过其信号/离场")
     if state.get("last_processed_bar") == bar_ts:
         print(f"[{core._iso(now)}] already processed bar {core._utc(bar_ts)} UTC")
         return
@@ -415,6 +418,8 @@ def cmd_step(demo=False, dry_run=False):
             print(f"[info] 新增币种子账户 {missing}，每币 {per:.2f} U")
 
     for key, coin in state["coins"].items():
+        if key in stale:
+            continue
         inst = coin["inst"]
         ev, meta = evals[key], metas[key]
         pos = coin["position"]
