@@ -131,7 +131,8 @@ tr:last-child td{border-bottom:0}
     <div class="card rule">
       · 本看板显示的是 <b>v4 策略实盘执行账户</b>（你的 OKX 账户，自动下单）；「系统持仓」只算程序开的仓，不包含你手动开的仓。<br/>
       · 扫描：每小时整点后 <code>8 秒</code> 起尝试（最多 4 次兜底），11 币并行拉数据 → 满足条件即在 1h 收盘后约 10–15 秒市价入场。<br/>
-      · 入场同时挂交易所条件止损（2×ATR / 最多 2%）；离场为连续 2 根 1h 收盘破结构∓1.5×ATR。
+      · 入场同时挂交易所条件止损（2×ATR / 最多 2%）；离场为连续 2 根 1h 收盘破结构∓1.5×ATR。<br/>
+      · 浮盈达 <code>3.5R</code> 后止损上移至入场价 <code>+0.4R</code>（锁利，只上调一次；前 20 笔实盘验证）。
     </div>
   </div>
 
@@ -158,6 +159,7 @@ tr:last-child td{border-bottom:0}
       <div class="k">入场</div><div>确认 K 收盘后 <b>下一根 1h 开盘</b>市价入场（实盘整点后约 10–15 秒下单）</div>
       <div class="k">止损</div><div>入场价 ∓ min(2×ATR14(1h), <b>2%</b>)；入场时同时挂交易所条件止损单（断线也生效）</div>
       <div class="k">离场</div><div>连续 2 根 1h 收盘破 最近结构位 ∓1.5×ATR → 撤挂单市价平仓（无固定止盈、无时间上限）</div>
+      <div class="k">锁利</div><div>已收盘 1h 浮盈达 <b>3.5R</b> → 撤旧条件止损、改挂入场价 <b>+0.4R</b>（只上调一次，前 20 笔实盘验证）</div>
       <div class="k">仓位</div><div>单笔止损目标 = <b>总账户权益 3%</b>（2% 止损上限 + 6x 杠杆下实际约 2.4%）；名义 = 3%权益 ÷ 止损距离%；逐仓杠杆 2–6x；每笔保证金 ≤ 总权益/5；同时持仓 ≤ <b>5</b> 单</div>
       <div class="k">标的</div><div>11 币：BTC · ETH · SOL · ZEC · XRP · NEAR · TRX · LINK · SUI · ENA · DOGE（OKX USDT 永续）</div>
     </div>
@@ -165,8 +167,9 @@ tr:last-child td{border-bottom:0}
     <h2><span class="bar"></span>回测参考（样本内，不代表未来）</h2>
     <div class="grid g3">
       <div class="card"><div class="k">v4 · 7 币 · 2022-06→2026-12</div><div class="v">+268.0%</div><div class="s">287 笔 · 胜率 25.4% · PF 2.97 · 最大回撤 −14.36% · 1x 名义逐币复利</div></div>
-      <div class="card"><div class="k">11 币 · 对照（止损≤3%）MTM 重放</div><div class="v">265,630 U</div><div class="s">起始 180.86 → 最大回撤 −71.1%（事件驱动 MTM，无未来函数）</div></div>
-      <div class="card"><div class="k">11 币 · 现规则（止损≤2%）MTM 重放</div><div class="v">475,570 U</div><div class="s">起始 180.86 → 最大回撤 −66.0%（2024-01→2026-12，样本内）</div></div>
+      <div class="card"><div class="k">11 币 · 现规则（2% + 锁利）MTM 重放</div><div class="v">629,398 U</div><div class="s">起始 180.86 → 最大回撤 −62.3% · 胜率 27.6%（3.5R→+0.4R 收盘判定）</div></div>
+      <div class="card"><div class="k">11 币 · 对照（2% 无锁利）</div><div class="v">475,570 U</div><div class="s">起始 180.86 → 最大回撤 −66.0% · 胜率 22.3%（事件驱动 MTM）</div></div>
+      <div class="card"><div class="k">11 币 · 对照（止损≤3% 无锁利）</div><div class="v">265,630 U</div><div class="s">起始 180.86 → 最大回撤 −71.1% · 胜率 24.3%</div></div>
     </div>
     <div class="card rule" style="margin-top:10px">
       风险提示：以上全是<b>样本内</b>回测（含极端大单，如单笔 +96.9R），实盘会遇到滑点/手续费/资金费、连亏（25% 胜率下 10 连亏约 −26%）与深回撤（−50%~−70% 量级）。当前实盘刚开始，尚无成交样本，别把回测当收益承诺。
@@ -230,7 +233,7 @@ function render(){
     $('events').innerHTML = '<div class="empty">今日无开仓/平仓事件 · 系统在等待 v4 的「方向门 + 4h 区 + 1h 确认 + 深度 1.2–2.4×ATR + 量能 ≥0.9×」条件同时满足</div>';
   } else {
     let h = '<div class="card" style="padding:6px 10px"><table><thead><tr><th>时间</th><th>币</th><th>类型</th><th>方向</th><th class="num">价格</th><th class="num">名义</th><th class="num">盈亏</th></tr></thead><tbody>';
-    for (const e of d.events.slice().reverse()) h += `<tr><td>${esc(e.ts || '')}</td><td><b>${esc(e.coin || '')}</b></td><td>${e.type === 'entry' ? '<span class="tag b">开仓</span>' : '<span class="tag warn">平仓</span>'}</td><td>${(e.side === 'long' || e.side === 1) ? '<span class="tag long">多</span>' : '<span class="tag short">空</span>'}</td><td class="num">${fmtP(e.fill_px ?? e.entry_price ?? e.exit_price)}</td><td class="num">${e.notional ? fmt(e.notional) : '—'}</td><td class="num ${e.pnl ? cls(e.pnl) : ''}">${e.pnl ? fmt(e.pnl) : '—'}</td></tr>`;
+    for (const e of d.events.slice().reverse()) h += `<tr><td>${esc(e.ts || '')}</td><td><b>${esc(e.coin || '')}</b></td><td>${e.type === 'entry' ? '<span class="tag b">开仓</span>' : e.type === 'lock' ? '<span class="tag b">锁利</span>' : '<span class="tag warn">平仓</span>'}</td><td>${(e.side === 'long' || e.side === 1) ? '<span class="tag long">多</span>' : '<span class="tag short">空</span>'}</td><td class="num">${fmtP(e.fill_px ?? e.entry_price ?? e.exit_price ?? e.new_stop)}</td><td class="num">${e.notional ? fmt(e.notional) : '—'}</td><td class="num ${e.pnl ? cls(e.pnl) : ''}">${e.pnl ? fmt(e.pnl) : '—'}</td></tr>`;
     h += '</tbody></table></div>'; $('events').innerHTML = h;
   }
   // coins
