@@ -131,7 +131,7 @@ tr:last-child td{border-bottom:0}
     <div class="card rule">
       · 本看板显示的是 <b>v4 策略实盘执行账户</b>（你的 OKX 账户，自动下单）；「系统持仓」只算程序开的仓，不包含你手动开的仓。<br/>
       · 扫描：每小时整点后 <code>8 秒</code> 起尝试（最多 4 次兜底），11 币并行拉数据 → 满足条件即在 1h 收盘后约 10–15 秒市价入场。<br/>
-      · 入场同时挂交易所条件止损（2×ATR / 最多 2%）；离场为连续 2 根 1h 收盘破结构∓1.5×ATR。<br/>
+      · 入场同时挂交易所条件止损（2×ATR / 最多 3%）；离场为连续 2 根 1h 收盘破结构∓1.5×ATR。<br/>
       · 浮盈达 <code>3.5R</code> 后止损上移至入场价 <code>+0.4R</code>（锁利，只上调一次；前 20 笔实盘验证）。
     </div>
   </div>
@@ -157,19 +157,19 @@ tr:last-child td{border-bottom:0}
       <div class="k">时机</div><div>1h 回踩不破前低（≤20 根）后，确认 K 收盘破 H（实体≥40%、收盘在 1/3 边）</div>
       <div class="k">过滤</div><div>回踩深度 <b>1.2–2.4 × ATR14(1h)</b>；确认 K 量能 ≥ <b>0.9×</b> 前 20 根 1h 均量</div>
       <div class="k">入场</div><div>确认 K 收盘后 <b>下一根 1h 开盘</b>市价入场（实盘整点后约 10–15 秒下单）</div>
-      <div class="k">止损</div><div>入场价 ∓ min(2×ATR14(1h), <b>2%</b>)；入场时同时挂交易所条件止损单（断线也生效）</div>
+      <div class="k">止损</div><div>入场价 ∓ min(2×ATR14(1h), <b>3%</b>)；入场时同时挂交易所条件止损单（断线也生效）</div>
       <div class="k">离场</div><div>连续 2 根 1h 收盘破 最近结构位 ∓1.5×ATR → 撤挂单市价平仓（无固定止盈、无时间上限）</div>
       <div class="k">锁利</div><div>已收盘 1h 浮盈达 <b>3.5R</b> → 撤旧条件止损、改挂入场价 <b>+0.4R</b>（只上调一次，前 20 笔实盘验证）</div>
-      <div class="k">仓位</div><div>单笔止损目标 = <b>总账户权益 1.5%</b>（宽止损单实际 1.5%、窄止损单被 1.2× 名义上限托住 ≤1.2%）；名义 = 1.5%权益 ÷ 止损距离%；逐仓杠杆 2–6x；每笔保证金 ≤ 总权益/5；同时持仓 ≤ <b>5</b> 单</div>
+      <div class="k">仓位</div><div>单笔止损目标 = <b>总账户权益 1.5%</b>；止损距离 = min(2×ATR, 3% 入场价)，名义 = 1.5%权益 ÷ 止损距离%（宽止损单 0.5×权益、窄止损单最高 1.2×权益）；逐仓杠杆 2–6x；每笔保证金 ≤ 总权益/5；同时持仓 ≤ <b>5</b> 单</div>
       <div class="k">标的</div><div>11 币：BTC · ETH · SOL · ZEC · XRP · NEAR · TRX · LINK · SUI · ENA · DOGE（OKX USDT 永续）</div>
     </div>
 
     <h2><span class="bar"></span>回测参考（样本内，不代表未来）</h2>
     <div class="grid g3">
       <div class="card"><div class="k">v4 · 7 币 · 2022-06→2026-12</div><div class="v">+268.0%</div><div class="s">287 笔 · 胜率 25.4% · PF 2.97 · 最大回撤 −14.36% · 1x 名义逐币复利</div></div>
-      <div class="card"><div class="k">11 币 · 现规则（风险1.5% + 2% + 锁利）</div><div class="v">3,754,793 U</div><div class="s">起始 180.86 → 最大回撤 −41.6% · 胜率 27.6% · 2024/2025/2026 均高于 3% 风险</div></div>
-      <div class="card"><div class="k">11 币 · 对照（风险3% + 2% + 锁利）</div><div class="v">629,398 U</div><div class="s">起始 180.86 → 最大回撤 −62.3% · 胜率 27.6%（旧配置）</div></div>
-      <div class="card"><div class="k">11 币 · 对照（风险3% + 2% 无锁利）</div><div class="v">475,570 U</div><div class="s">起始 180.86 → 最大回撤 −66.0% · 胜率 22.3%</div></div>
+      <div class="card"><div class="k">11 币 · 现规则（风险1.5% + 止损≤3% + 锁利）</div><div class="v">9,899,646 U</div><div class="s">起始 180.86 → 最大回撤 −36.6% · 胜率 28.6% · PF 5.60</div></div>
+      <div class="card"><div class="k">11 币 · 对照（风险1.5% + 止损≤2% + 锁利）</div><div class="v">3,754,793 U</div><div class="s">起始 180.86 → 最大回撤 −41.6% · 胜率 27.6%</div></div>
+      <div class="card"><div class="k">11 币 · 对照（风险3% + 止损≤2% + 锁利）</div><div class="v">629,398 U</div><div class="s">起始 180.86 → 最大回撤 −62.3% · 胜率 27.6%（旧配置）</div></div>
     </div>
     <div class="card rule" style="margin-top:10px">
       风险提示：以上全是<b>样本内</b>回测（含极端大单，如单笔 +96.9R），实盘会遇到滑点/手续费/资金费、连亏（25% 胜率下 10 连亏约 −26%）与深回撤（−50%~−70% 量级）。当前实盘刚开始，尚无成交样本，别把回测当收益承诺。
@@ -205,22 +205,19 @@ function render(){
   const sysPos = (d.positions || []).length;
   const openSlots = Math.max(0, 5 - sysPos);
   const chg = d.totalEq - 180.86;
-  // stats
   $('stats').innerHTML = `
     <div class="card"><div class="k">账户权益 (totalEq)</div><div class="v">${fmt(d.totalEq)} <span style="font-size:12px" class="mut">USDT</span></div><div class="s">初始 180.86 · 变化 <span class="${cls(chg)}">${chg >= 0 ? '+' : ''}${fmt(chg)} (${pct(chg / 180.86 * 100)})</span></div></div>
     <div class="card"><div class="k">可用保证金</div><div class="v">${fmt(d.avail)} <span style="font-size:12px" class="mut">USDT</span></div><div class="s">每笔保证金预算 ≈ ${fmt(d.totalEq / 5)} U（总权益/5）</div></div>
     <div class="card"><div class="k">持仓（系统 / 上限 5）</div><div class="v">${sysPos} <span style="font-size:13px" class="mut">/ 5</span></div><div class="s">${sysPos === 0 ? '空仓 · 5 个仓位额度可用' : '有持仓，见下表'}</div></div>
     <div class="card"><div class="k">系统交易事件</div><div class="v">${(d.events || []).length} <span style="font-size:12px" class="mut">条</span></div><div class="s">${(d.events || []).length === 0 ? '尚未开过仓（等待 v4 确认信号）' : '见下方事件列表'}</div></div>`;
-  // positions
   if (!d.positions || !d.positions.length) {
-    $('posbox').innerHTML = '<div class="empty">当前账户无任何持仓（程序 0 单；此前手动 ETH 多单也已不在）</div>';
+    $('posbox').innerHTML = '<div class="empty">当前账户无任何持仓（程序 0 单）</div>';
   } else {
     let h = '<div class="card" style="padding:6px 10px"><table><thead><tr><th>合约</th><th>方向</th><th class="num">张数</th><th class="num">开仓价</th><th class="num">杠杆</th><th class="num">保证金</th><th class="num">强平价</th><th class="num">浮盈亏</th></tr></thead><tbody>';
     for (const p of d.positions) h += `<tr><td><b>${esc(p.instId)}</b></td><td>${p.posSide === 'long' ? '<span class="tag long">多</span>' : '<span class="tag short">空</span>'}</td><td class="num">${p.pos}</td><td class="num">${fmtP(p.avgPx)}</td><td class="num">${p.lever}x ${p.mgnMode}</td><td class="num">${fmt(p.margin)}</td><td class="num">${fmtP(p.liqPx)}</td><td class="num ${cls(+p.upl)}">${fmt(p.upl)}</td></tr>`;
     h += '</tbody></table></div>';
     $('posbox').innerHTML = h;
   }
-  // watch (gate != 0)
   const keys = Object.keys(d.coins);
   const watchKeys = keys.filter(k => d.coins[k].gate !== 0);
   if (!watchKeys.length) $('watch').innerHTML = '<div class="empty">11 币均未通过方向门</div>';
@@ -228,7 +225,6 @@ function render(){
       return `<div class="card"><div class="row" style="justify-content:space-between"><b>${k}/USDT</b><span class="tag ${g}">方向门：${g === 'long' ? '多' : '空'}</span></div>
       <div style="margin-top:6px"><span class="mono" style="font-family:var(--mono)">${fmtP(c.price)}</span> <span class="${cls(c.chg24h)}" style="font-size:12px;font-weight:650">${pct(c.chg24h)}</span></div>
       <div class="meta"><span>ATR ${c.atr_pct.toFixed(2)}%</span><span>结构 <span class="chip ${sd.loc ? 'ok' : 'no'}">${sd.loc ? '在区' : '未在区'}</span></span><span>量能 <span class="chip ${(sd.vol_ratio ?? 0) >= 0.9 ? 'ok' : 'no'}">${sd.vol_ratio == null ? '—' : sd.vol_ratio.toFixed(2)}</span></span><span>信号 <span class="chip ${sd.signal ? 'ok' : 'no'}">${sd.signal ? '确认' : '未确认'}</span></span></div></div>`; }).join('');
-  // events
   if (!d.events || !d.events.length) {
     $('events').innerHTML = '<div class="empty">今日无开仓/平仓事件 · 系统在等待 v4 的「方向门 + 4h 区 + 1h 确认 + 深度 1.2–2.4×ATR + 量能 ≥0.9×」条件同时满足</div>';
   } else {
@@ -236,7 +232,6 @@ function render(){
     for (const e of d.events.slice().reverse()) h += `<tr><td>${esc(e.ts || '')}</td><td><b>${esc(e.coin || '')}</b></td><td>${e.type === 'entry' ? '<span class="tag b">开仓</span>' : e.type === 'lock' ? '<span class="tag b">锁利</span>' : '<span class="tag warn">平仓</span>'}</td><td>${(e.side === 'long' || e.side === 1) ? '<span class="tag long">多</span>' : '<span class="tag short">空</span>'}</td><td class="num">${fmtP(e.fill_px ?? e.entry_price ?? e.exit_price ?? e.new_stop)}</td><td class="num">${e.notional ? fmt(e.notional) : '—'}</td><td class="num ${e.pnl ? cls(e.pnl) : ''}">${e.pnl ? fmt(e.pnl) : '—'}</td></tr>`;
     h += '</tbody></table></div>'; $('events').innerHTML = h;
   }
-  // coins
   $('coins').innerHTML = keys.map(k => { const c = d.coins[k]; const g = c.gate === 1 ? '<span class="tag long">多</span>' : c.gate === -1 ? '<span class="tag short">空</span>' : '<span class="tag off">未过</span>';
     const side = (s, gcol) => { const dpt = s.depth_atr, vr = s.vol_ratio;
       return `<div><b>${gcol}</b> <span class="chip ${s.signal ? 'ok' : 'no'}">${s.signal ? '★ 信号' : '待确认'}</span>
@@ -249,7 +244,6 @@ function render(){
       <div class="meta"><span>1h ATR ${c.atr_pct.toFixed(2)}%</span><span>24h 额 ${c.vol24h ? (c.vol24h / 1e6).toFixed(0) + 'M' : '—'}</span></div>
       <div class="cond">${side(c.long, '做多')}${side(c.short, '做空')}</div>
     </div>`; }).join('');
-  // log / health
   const lg = d.log || {};
   $('health').innerHTML = `
     <div class="card"><div class="k">最近处理 K 线</div><div class="v" style="font-size:15px">${lg.last_done || '—'}</div><div class="s">state.json 更新 ${d.state_updated || '—'}</div></div>
