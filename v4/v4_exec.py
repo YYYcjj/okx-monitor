@@ -3,7 +3,7 @@
 
 与纸面执行器同一套信号（复用 v4_cloud.build_data / evaluate）：
   入场：方向门+4h区+1h确认K+深度1.2–2.4×ATR+量能≥0.9×前20均量 → 下一根 1h 开盘市价入场（挂带条件止损）
-  仓位：单笔止损 = 总账户权益的 3%；止损距离 = min(2×ATR14(1h), 3%×入场价)
+  仓位：单笔止损 = 总账户权益的 3%；止损距离 = min(2×ATR14(1h), 2%×入场价)
         名义 = 3%×总权益 ÷ 止损距离%；逐仓杠杆 2–6x（实际取 5–6x）；每笔保证金 ≤ 总权益/5（尽量留 5 笔空间）
         同时持仓 ≤ 5 单（含交易所里已有的手动仓位）；双向持仓模式(long_short_mode)自动带 posSide
   离场：连续 2 根 1h 收盘破结构∓1.5×ATR → 市价平仓并撤挂单；交易所端条件止损兜底（断线也能止损）
@@ -52,7 +52,7 @@ STATE_FILE = LIVE_DIR / "state.json"
 EVENTS_FILE = LIVE_DIR / "events.jsonl"
 LEVERAGE = 3               # 默认（仅作参数缺省）
 RISK_PCT_TOTAL = 3.0       # 单笔止损 = 总账户权益的 3%
-MAX_STOP_PCT = 0.03        # 止损距离 ≤ 3%（超过则收紧到 3%，不再按 2×ATR 放宽）
+MAX_STOP_PCT = 0.02        # 止损距离 ≤ 2%（超过则收紧到 2%，不再按 2×ATR 放宽；2026-12-30 回测优化）
 MAX_POSITIONS = 5          # 同时持仓不超过 5 单（含账户里已有的手动仓位）
 MARGIN_SLOTS = 5           # 保证金按 5 笔同时持仓分配：每笔保证金 ≤ 总权益/5
 LEVERAGE_MIN, LEVERAGE_MAX = 2, 6   # 逐仓杠杆范围
@@ -232,7 +232,7 @@ def fmt_tick(price, tick):
 
 
 def stop_distance(atr, price):
-    """止损距离：min(2×ATR, 3%×price) —— 每单固定止损不超过 3%。"""
+    """止损距离：min(2×ATR, 2%×price) —— 每单固定止损不超过 2%。"""
     return min(2.0 * atr, price * MAX_STOP_PCT)
 
 
