@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>v4 交易看板 · 实盘</title>
+<title>v4 交易看板 · 实盘 · OKX 永续</title>
 <style>
 :root{--bg:#0b0f17;--panel:#121826;--panel2:#0f1522;--line:#1f2937;--line2:#243040;--txt:#e5e7eb;--mut:#8b97a8;--dim:#64748b;
 --up:#22c55e;--down:#f0435a;--blue:#3b82f6;--amber:#f59e0b;--purple:#a78bfa;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -16,15 +17,15 @@ a{color:var(--blue);text-decoration:none}
 .brand h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.3px}
 .brand small{display:block;color:var(--mut);font-weight:500;font-size:11px;margin-top:2px}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.badge.live{color:#86efac;border-color:rgba(34,197,94,.3)}
 .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.15)}
 .dot.gray{background:#64748b;box-shadow:none}
-.tabs{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;margin:6px 0 14px;overflow:auto}
-.tabs button{flex:1;min-width:86px;white-space:nowrap;background:transparent;border:0;color:var(--mut);font-size:13px;font-weight:600;padding:8px 10px;border-radius:9px;cursor:pointer}
+.tabs{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;margin:6px 0 14px;overflow:auto;position:sticky;top:8px;z-index:9;backdrop-filter:blur(4px)}
+.tabs button{flex:1;min-width:76px;white-space:nowrap;background:transparent;border:0;color:var(--mut);font-size:13px;font-weight:600;padding:8px 10px;border-radius:9px;cursor:pointer}
 .tabs button.on{background:#1c2740;color:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
 .grid{display:grid;gap:10px}
 .g4{grid-template-columns:repeat(4,1fr)}
 .g3{grid-template-columns:repeat(3,1fr)}
-.g2{grid-template-columns:repeat(2,1fr)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
 .card .k{font-size:12px;color:var(--mut)}
 .card .v{font-size:22px;font-weight:750;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
@@ -38,27 +39,20 @@ th{color:var(--mut);font-weight:600;text-align:left;padding:8px 6px;border-botto
 td{padding:9px 6px;border-bottom:1px solid #182131;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr:last-child td{border-bottom:0}
 .num{text-align:right}
+tr.hot td{background:rgba(59,130,246,.05)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:2px 8px}
 .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:650;border:1px solid transparent;line-height:1.5}
 .tag.long{background:rgba(34,197,94,.12);color:#4ade80;border-color:rgba(34,197,94,.25)}
 .tag.short{background:rgba(240,67,90,.12);color:#ff8090;border-color:rgba(240,67,90,.28)}
 .tag.off{background:#1a2233;color:#7c8aa0;border-color:#243044}
 .tag.warn{background:rgba(245,158,11,.12);color:#fbbf24;border-color:rgba(245,158,11,.25)}
 .tag.b{background:rgba(59,130,246,.12);color:#93c5fd;border-color:rgba(59,130,246,.25)}
-.coins{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:10px}
-.coin{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 12px 10px}
-.coin.hot{border-color:rgba(59,130,246,.45);box-shadow:0 0 0 1px rgba(59,130,246,.12) inset}
-.coin .hd{display:flex;justify-content:space-between;align-items:baseline}
-.coin .sym{font-weight:750;font-size:14.5px}
-.coin .px{font-family:var(--mono);font-size:13px}
-.coin .chg{font-size:12px;font-weight:650;margin-left:6px}
-.coin .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--mut)}
-.cond{display:grid;grid-template-columns:1fr;gap:5px;margin-top:8px;font-size:11.5px;color:var(--mut)}
-.cond>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center;line-height:1.6}
-.cond b{min-width:30px}
-.cond b{color:#cbd5e1}
 .chip{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#1a2334;color:#93a4bb;display:inline-block;margin-right:4px}
 .chip.ok{background:rgba(34,197,94,.12);color:#86efac}
 .chip.no{background:#1a2233;color:#64748b}
+.chip.warn{background:rgba(245,158,11,.14);color:#fbbf24}
+.fbtn{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.fbtn.on{background:#1c2740;color:#fff;border-color:var(--line2)}
 .rule{font-size:12.5px;color:#b6c2d2;line-height:1.85}
 .rule code{font-family:var(--mono);background:#1a2334;padding:1px 6px;border-radius:5px;color:#cfe0f5;font-size:11.5px}
 .kv{display:grid;grid-template-columns:112px 1fr;gap:6px 12px;font-size:12.5px;line-height:1.7}
@@ -79,83 +73,101 @@ tr:last-child td{border-bottom:0}
       <div><h1>v4 交易看板 <span class="mut" style="font-weight:500;font-size:12px">· 实盘 · OKX 永续</span></h1>
       <small id="subline">数据快照 —</small></div>
     </div>
-    <div class="badge"><span class="dot"></span>运行中 · 腾讯云轻量（中国香港）</div>
+    <div class="row">
+      <span class="badge live"><span class="dot"></span>价格/涨跌 实时同步 OKX · 15s</span>
+      <span class="badge"><span class="dot gray"></span>腾讯云轻量（中国香港）</span>
+    </div>
   </div>
 
   <div class="tabs" id="tabs">
     <button data-t="ov" class="on">概览</button>
-    <button data-t="sig">信号面板</button>
-    <button data-t="rule">规则与回测</button>
-    <button data-t="log">运行日志</button>
+    <button data-t="sig">信号</button>
+    <button data-t="pos">持仓与成交</button>
+    <button data-t="strat">策略</button>
+    <button data-t="log">日志</button>
   </div>
 
-  <!-- ========== 概览 ========== -->
+  <!-- 概览 -->
   <div id="page-ov">
     <div class="grid g4" id="stats"></div>
-
     <h2><span class="bar"></span>当前持仓</h2>
     <div id="posbox"></div>
-
-    <h2><span class="bar"></span>过方向门的币（最新收盘 1h 状态）</h2>
-    <div id="watch" class="grid g3"></div>
-
-    <h2><span class="bar"></span>系统事件 / 今日交易</h2>
+    <h2><span class="bar"></span>系统事件（程序开平仓记录）</h2>
     <div id="events"></div>
-
-    <h2><span class="bar"></span>OKX 成交明细（最近 30 笔，来自 OKX 账户接口）</h2>
-    <div id="fills"></div>
-
     <h2><span class="bar"></span>说明</h2>
     <div class="card rule">
-      · 本看板所有行情、权益、持仓、成交均直接来自 <b>OKX v5 API</b>：权益取 OKX「USDT 权益」（eq，与 OKX App「账户权益」同口径，另注 USD 折算）；价格取 OKX 最新成交价（ticker last），「1h收盘」是策略计算用的已收盘 1h K 线收盘价。<br/>
-      · 「系统持仓」为 OKX 账户全部永续持仓（含手动仓）；成交明细直接读 OKX 成交历史接口，与 OKX App 成交记录一致。<br/>
+      · 所有行情、权益、持仓、成交均来自 <b>OKX v5 API</b>；涨跌幅按 OKX App 口径（对比北京时间当日开盘价 <code>sodUtc8</code>），页面每 15 秒自动刷新一次价格与涨跌。<br/>
       · 扫描：每小时整点后 <code>8 秒</code> 起尝试（最多 4 次兜底），15 币并行拉数据 → 满足条件即在 1h 收盘后约 10–15 秒市价入场。<br/>
-      · 入场同时挂交易所条件止损（2×ATR / 最多 2%）；离场为连续 2 根 1h 收盘破结构∓1.5×ATR。<br/>
-      · 浮盈达 <code>3.5R</code> 后止损上移至入场价 <code>+0.4R</code>（锁利，只上调一次；前 20 笔实盘验证）。
+      · 策略：只做多；方向门 + 4h 区 + 1h 确认K + 回踩深度 1.2–2.4×ATR；止损与离场参数<b>逐币定制</b>（见「策略」页）；每笔风险 = 总权益 1.0%，逐仓 2–6x，同时 ≤5 单。
     </div>
   </div>
 
-  <!-- ========== 信号面板 ========== -->
+  <!-- 信号 -->
   <div id="page-sig" class="hide">
-    <div class="card" style="margin-bottom:10px">
-      <div class="rule">
-        <b>信号面板</b>：每币最新已收盘 1h K 线的 v4 状态。方向门 = 1d HH/HL + 1d 收盘>MA50 + 4h HH/HL 三者同向；
-        结构（1h 确认K）：收盘破前高 H（或前低 L）+ 实体≥40% + 收盘靠边 1/3；回踩深度 = (H−回调低点)/ATR14(1h)，须在 <code>1.2–2.4</code>；
-        量能比 = 确认K成交量 / 前20根1h均量，须 ≥ <code>0.9</code>。四项全过 = 信号。
-      </div>
+    <div class="row" style="margin-bottom:10px" id="sigfilter">
+      <button class="fbtn on" data-f="gate">过方向门</button>
+      <button class="fbtn" data-f="sig">有确认信号</button>
+      <button class="fbtn" data-f="all">全部 15 币</button>
+      <span class="dim" style="font-size:12px">· 状态按最新已收盘 1h K 线计算（每 10 分钟快照）</span>
     </div>
-    <div class="coins" id="coins"></div>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>币</th><th class="num">最新价</th><th class="num">涨跌</th><th class="num">1h收盘</th><th class="num">ATR%</th><th>方向门</th><th>4h区</th><th class="num">深度</th><th class="num">量能</th><th class="num">离场确认</th><th>信号</th></tr></thead>
+        <tbody id="sigbody"></tbody>
+      </table>
+    </div>
+    <div class="card rule" style="margin-top:10px">
+      方向门 = 1d HH/HL + 1d 收盘&gt;MA50 + 4h HH/HL 同向；结构 = 1h 确认K（收盘破前高/前低 + 实体≥40% + 收盘靠边 1/3）；
+      深度 = 回踩深度 / ATR14(1h)，须在 <code>1.2–2.4</code>；量能比 = 确认K量 / 前 20 根均量（过滤已关闭，仅展示）。
+      四项全过 = 确认信号，下一根 1h 开盘市价入场。<b>当前只做多</b>，空头方向仅作参考（灰显）。
+    </div>
   </div>
 
-  <!-- ========== 规则与回测 ========== -->
-  <div id="page-rule" class="hide">
+  <!-- 持仓与成交 -->
+  <div id="page-pos" class="hide">
+    <h2><span class="bar"></span>OKX 账户持仓（含手动仓）</h2>
+    <div id="posbox2"></div>
+    <h2><span class="bar"></span>OKX 成交明细（最近 30 笔，来自 OKX 成交历史接口）</h2>
+    <div id="fills"></div>
+  </div>
+
+  <!-- 策略 -->
+  <div id="page-strat" class="hide">
     <h2><span class="bar"></span>v4 策略规则（当前实盘）</h2>
     <div class="card kv">
+      <div class="k">方向</div><div><b>只做多</b>（忽略空头信号；OKX 数据 2024–2026 空头总收益≈0，去掉后回撤明显下降）</div>
       <div class="k">方向门</div><div>1d HH+HL（摆动确认）+ 1d 收盘 &gt; MA50 + 4h HH+HL，三者同向</div>
       <div class="k">位置</div><div>4h 多触及区（近年 500 根 4h、聚类 tol 0.75×ATR、≥2 端点、间隔≥8、缓冲 0.25×ATR）</div>
       <div class="k">时机</div><div>1h 回踩不破前低（≤20 根）后，确认 K 收盘破 H（实体≥40%、收盘在 1/3 边）</div>
-      <div class="k">方向</div><div><b>只做多</b>（忽略空头信号；OKX 数据 2024–2026 空头总收益≈0，去掉后回撤明显下降）</div>
       <div class="k">过滤</div><div>回踩深度 <b>1.2–2.4 × ATR14(1h)</b>；量能过滤已关闭（OKX 数据上 ≥0.9 会挡掉 2024-11-12 XRP 大单）</div>
       <div class="k">入场</div><div>确认 K 收盘后 <b>下一根 1h 开盘</b>市价入场（实盘整点后约 10–15 秒下单）</div>
-      <div class="k">止损</div><div>逐币：入场价 ∓ min(stop_atr×ATR14(1h), max_stop×入场价)，默认 <b>2×ATR / 上限 3%</b>（XRP/NEAR/SOL 上限 2%，TRX 用 1.5×ATR）；入场同时挂交易所条件止损单</div>
-      <div class="k">离场</div><div>逐币：连续 exit_confirm 根 1h 收盘破 最近结构位 ∓ exit_buf×ATR → 撤挂单市价平仓；默认 2 根 / 1.5ATR（BTC 3 根，ETH、LINK 2.5ATR，DOGE 3ATR）</div>
-      <div class="k">锁利</div><div>逐币：已收盘 1h 浮盈达 lock_trigger_r R → 撤旧条件止损、改挂入场价 +lock_profit_r R；默认 <b>2R→+0.3R</b>（SOL 1.5R→+0.2R；NEAR、LINK 不锁利）</div>
+      <div class="k">止损</div><div>逐币：入场价 ∓ min(stop_atr×ATR14(1h), max_stop×入场价)，默认 <b>2×ATR / 上限 3%</b></div>
+      <div class="k">离场</div><div>逐币：连续 exit_confirm 根 1h 收盘破 最近结构位 ∓ exit_buf×ATR → 撤挂单市价平仓；默认 <b>2 根 / 1.5×ATR</b>（无固定止盈、无时间上限）</div>
+      <div class="k">锁利</div><div>逐币：已收盘 1h 浮盈达 lock_trigger_r R → 止损抬到 +lock_profit_r R；默认 <b>2R→+0.3R</b>（NEAR / LINK / AXS / ORDI / INJ 不锁利）</div>
       <div class="k">仓位</div><div>单笔止损目标 = <b>总账户权益 1.0%</b>；名义 = 1.0%权益 ÷ 初始止损距离%；逐仓杠杆 2–6x；每笔保证金 ≤ 总权益/5；同时持仓 ≤ <b>5</b> 单</div>
       <div class="k">标的</div><div>15 币：BTC · ETH · SOL · ZEC · XRP · NEAR · TRX · LINK · ENA · DOGE · XLM · AXS · RAY · ORDI · INJ（OKX USDT 永续）</div>
     </div>
 
-    <h2><span class="bar"></span>回测参考（OKX 永续历史 1H/4H/1D · 2024-01-01 起 · 样本内）</h2>
+    <h2><span class="bar"></span>逐币执行参数（OKX 数据 2024-01→2026-12 逐币寻优）</h2>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>币</th><th>初始止损</th><th>止损上限</th><th>锁利</th><th>离场缓冲</th><th>离场确认</th></tr></thead>
+        <tbody id="cfgbody"></tbody>
+      </table>
+    </div>
+
+    <h2><span class="bar"></span>回测参考（OKX 永续历史 1H/4H/1D · 2024-01-01 起 · 样本内 · 双边 0.1% 手续费）</h2>
     <div class="grid g3">
-      <div class="card"><div class="k">7 核心币 · 逐币离场（含双边 0.1% 手续费）</div><div class="v">3,482 U</div><div class="s">起始 180.86 → 最大回撤 −23.6% · 124 笔 · 胜率 34.7% · PF 4.04</div></div>
-      <div class="card"><div class="k">15 币 · 逐币离场（当前实盘规则，含双边 0.1% 费）</div><div class="v">40,865 U</div><div class="s">起始 180.86 → 最大回撤 −20.5% · 214 笔 · 胜率 36.0% · PF 4.78</div></div>
-      <div class="card"><div class="k">10 币 · 逐币离场（加入 5 币前，含双边 0.1% 费）</div><div class="v">8,082 U</div><div class="s">起始 180.86 → 最大回撤 −32.0% · 149 笔 · 胜率 37.6% · PF 4.08</div></div>
+      <div class="card"><div class="k">7 核心币 · 逐币离场</div><div class="v">3,482 U</div><div class="s">起始 180.86 → 最大回撤 −23.6% · 124 笔 · 胜率 34.7% · PF 4.04</div></div>
+      <div class="card"><div class="k">15 币 · 逐币离场（当前实盘规则）</div><div class="v">40,865 U</div><div class="s">起始 180.86 → 最大回撤 −20.5% · 214 笔 · 胜率 36.0% · PF 4.78</div></div>
+      <div class="card"><div class="k">10 币 · 逐币离场（加入 5 币前，对照）</div><div class="v">8,082 U</div><div class="s">起始 180.86 → 最大回撤 −32.0% · 149 笔 · 胜率 37.6% · PF 4.08</div></div>
     </div>
     <div class="card rule" style="margin-top:10px">
-      以上用 <b>OKX 永续历史 1H/4H/1D</b>（2024-01-01→2026-12）按实盘同规则回测（事件驱动 MTM：风险 1.0%/笔、逐仓 2–6x、每笔保证金 ≤ 权益/5、同时 ≤5 单；<b>已计双边合计 0.1% 手续费（开+平各 0.05%）</b>，未计资金费与滑点）。<b>2026-12-31 修正</b>：此前版本用「锁利后的止损距离」换算仓位、会高估带锁利的收益，现改为按入场时初始止损距离换算（与实盘一致），旧数字全部作废。ZEC / ENA 的 OKX 永续 2025-11 / 2025-09 才上市，回测区间较短。<b>样本内</b>结果不代表未来。
+      以上用 <b>OKX 永续历史 1H/4H/1D</b>（2024-01-01→2026-12）按实盘同规则回测（事件驱动 MTM：风险 1.0%/笔、逐仓 2–6x、每笔保证金 ≤ 权益/5、同时 ≤5 单；<b>已计双边合计 0.1% 手续费（开+平各 0.05%）</b>，未计资金费与滑点）。<b>2026-12-31 修正</b>：此前版本用「锁利后的止损距离」换算仓位、会高估带锁利的收益，现改为按入场时初始止损距离换算（与实盘一致），旧数字全部作废。ZEC / ENA 的 OKX 永续 2025-11 / 2025-09 才上市，回测区间较短；SUI 已于 2026-12-31 移出标的池。<b>样本内</b>结果不代表未来。
     </div>
   </div>
 
-  <!-- ========== 运行日志 ========== -->
+  <!-- 日志 -->
   <div id="page-log" class="hide">
     <h2><span class="bar"></span>运行状态</h2>
     <div id="health" class="grid g4"></div>
@@ -164,81 +176,76 @@ tr:last-child td{border-bottom:0}
   </div>
 
   <div class="foot">
-    数据快照：<span id="gen"></span>（北京时间） · 行情/权益/持仓/成交均取自 OKX v5 API（VPS 上的 v4_dashboard.py 定时生成）<br/>
+    数据快照：<span id="gen"></span>（北京时间） · 行情/权益/持仓/成交均取自 OKX v5 API · 价格与涨跌由浏览器每 15 秒直接同步 OKX<br/>
     交易有风险，历史回测不代表未来收益；本页仅展示，不构成投资建议。
   </div>
 </div>
 
 <script>
-const DATA = {"generated": "2026-12-31 21:00:08", "ts": 1798722002.1139112, "totalEq": 180.0646344856258, "totalEqUsd": 179.81454479571636, "avail": 180.0646344856258, "positions": [], "last_bar": 1798714800, "last_bar_cst": "2026-12-31 19:00", "state_updated": "2026-12-31 20:00:13", "coins": {"BTC": {"inst": "BTC-USDT-SWAP", "price": 51048.4, "last": 51007.1, "chg24h": 4.389478186659246, "high24h": 51724.4, "low24h": 48168.1, "vol24h": 8673766311.84676, "gate": 0, "atr1": 472.1446278324183, "atr_pct": 0.9248960355905734, "bar_ts": 1798714800, "zone": [51126.6, 51724.4], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.4503947973544759, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.4503947973544759, "streak": 0}}, "ETH": {"inst": "ETH-USDT-SWAP", "price": 1641.45, "last": 1639.47, "chg24h": 3.9745053272450592, "high24h": 1660.21, "low24h": 1548.37, "vol24h": 6758074719.33111, "gate": 0, "atr1": 15.583757106920627, "atr_pct": 0.9493896924621905, "bar_ts": 1798714800, "zone": [1647.12, 1667.69], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.5562370874326392, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.5562370874326392, "streak": 0}}, "SOL": {"inst": "SOL-USDT-SWAP", "price": 61.38, "last": 62.52, "chg24h": 4.286905754795667, "high24h": 62.73, "low24h": 58.42, "vol24h": 906546582.1056, "gate": 0, "atr1": 0.5985257041020985, "atr_pct": 0.9751151907821741, "bar_ts": 1798714800, "zone": [60.91, 61.57], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.6482813470466734, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.6482813470466734, "streak": 0}}, "ZEC": {"inst": "ZEC-USDT-SWAP", "price": 1053.89, "last": 1057.35, "chg24h": 11.839182585517548, "high24h": 1079.0, "low24h": 931.21, "vol24h": 2910359861.2095, "gate": 0, "atr1": 24.497490273126953, "atr_pct": 2.3244826569306998, "bar_ts": 1798714800, "zone": [1024.24, 1048.02], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 1.1653285290201947, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 1.1653285290201947, "streak": 0}}, "XRP": {"inst": "XRP-USDT-SWAP", "price": 0.7591, "last": 0.7616, "chg24h": 1.6415320966235214, "high24h": 0.7773, "low24h": 0.7388, "vol24h": 189432533.42720002, "gate": 0, "atr1": 0.006672260328472048, "atr_pct": 0.8789698759678631, "bar_ts": 1798714800, "zone": [0.7551, 0.7637], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.893168461495111, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.893168461495111, "streak": 0}}, "NEAR": {"inst": "NEAR-USDT-SWAP", "price": 2.657, "last": 2.689, "chg24h": 10.295324036095144, "high24h": 2.692, "low24h": 2.398, "vol24h": 128568108.29, "gate": 0, "atr1": 0.045489552158740724, "atr_pct": 1.7120644395461317, "bar_ts": 1798714800, "zone": [2.647, 2.708], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.5070669466279454, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.5070669466279454, "streak": 0}}, "TRX": {"inst": "TRX-USDT-SWAP", "price": 0.28654, "last": 0.28599, "chg24h": -0.15012918092311978, "high24h": 0.28836, "low24h": 0.28565, "vol24h": 4115501.9163, "gate": 0, "atr1": 0.0006778574181527831, "atr_pct": 0.23656641940140405, "bar_ts": 1798714800, "zone": [0.28688, 0.28762], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.720863725041469, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.720863725041469, "streak": 0}}, "LINK": {"inst": "LINK-USDT-SWAP", "price": 7.718, "last": 7.796, "chg24h": 4.210667023125247, "high24h": 7.944, "low24h": 7.294, "vol24h": 28788976.807200003, "gate": -1, "atr1": 0.08362748203604088, "atr_pct": 1.083538248717814, "bar_ts": 1798714800, "zone": [7.733, 7.781], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.6098153845579329, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.6098153845579329, "streak": 0}}, "ENA": {"inst": "ENA-USDT-SWAP", "price": 0.12834, "last": 0.13025, "chg24h": 4.058480466565473, "high24h": 0.13351, "low24h": 0.12042, "vol24h": 38725254.002500005, "gate": 1, "atr1": 0.0021353377678331896, "atr_pct": 1.663813127499758, "bar_ts": 1798714800, "zone": [0.12639, 0.12733], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.7076652061715124, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.7076652061715124, "streak": 0}}, "DOGE": {"inst": "DOGE-USDT-SWAP", "price": 0.04791, "last": 0.04811, "chg24h": 3.484620348462042, "high24h": 0.04837, "low24h": 0.04533, "vol24h": 160112234.8469, "gate": 0, "atr1": 0.0004644040986104641, "atr_pct": 0.9693260250688042, "bar_ts": 1798714800, "zone": [0.04722, 0.04788], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.49079147504508697, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.49079147504508697, "streak": 0}}, "XLM": {"inst": "XLM-USDT-SWAP", "price": 0.1089, "last": 0.10977, "chg24h": 0.8915441176470695, "high24h": 0.11203, "low24h": 0.10589, "vol24h": 8758992.8685, "gate": 0, "atr1": 0.0011100624233588948, "atr_pct": 1.0193410682818134, "bar_ts": 1798714800, "zone": [0.10829, 0.10987], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.42707463426643755, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.42707463426643755, "streak": 0}}, "AXS": {"inst": "AXS-USDT-SWAP", "price": 0.5469, "last": 0.5483, "chg24h": 3.9234268385140325, "high24h": 0.559, "low24h": 0.5179, "vol24h": 1603644.15344, "gate": 0, "atr1": 0.0053048530876024175, "atr_pct": 0.9699859366616232, "bar_ts": 1798714800, "zone": [0.5488, 0.5563], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.29158652444118344, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.29158652444118344, "streak": 0}}, "RAY": {"inst": "RAY-USDT-SWAP", "price": 1.3201, "last": 1.3322, "chg24h": 5.462317922735904, "high24h": 1.378, "low24h": 1.2323, "vol24h": 2718881.6512, "gate": 0, "atr1": 0.01960889942470228, "atr_pct": 1.4854101526173986, "bar_ts": 1798714800, "zone": [1.3076, 1.3218], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.2916274125148011, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.2916274125148011, "streak": 0}}, "ORDI": {"inst": "ORDI-USDT-SWAP", "price": 2.257, "last": 2.274, "chg24h": 2.294197031039147, "high24h": 2.292, "low24h": 2.115, "vol24h": 2177369.0988, "gate": 0, "atr1": 0.02611986085643039, "atr_pct": 1.1572822709982449, "bar_ts": 1798714800, "zone": [2.226, 2.263], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.538200268613806, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.538200268613806, "streak": 0}}, "INJ": {"inst": "INJ-USDT-SWAP", "price": 5.28, "last": 5.297, "chg24h": 5.182684670373305, "high24h": 5.315, "low24h": 4.903, "vol24h": 7221145.844, "gate": 0, "atr1": 0.059451672440526925, "atr_pct": 1.1259786447069493, "bar_ts": 1798714800, "zone": [5.248, 5.335], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.3219706641323689, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.3219706641323689, "streak": 0}}}, "events": [], "fills": [{"ts": 1797650651454, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "1.21", "fee": "-0.01195964", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650708675, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.84", "fee": "-0.00830256", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650710577, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.01", "fee": "-0.00009884", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650711020, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "1.71", "fee": "-0.01690164", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650711041, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.85", "fee": "-0.0084014", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650711517, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.04", "fee": "-0.00039536", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797657426826, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "684", "fillSz": "26", "fee": "-0.035568", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199276891704979457"}, {"ts": 1797772183701, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "0.05071", "fillSz": "4.66", "fee": "-0.1181543", "feeCcy": "USDT", "pnl": "-6.0114", "clOrdId": "O4203356438787328000", "ordId": "4203356438842896385"}, {"ts": 1797772186444, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "680.57", "fillSz": "26", "fee": "-0.0884741", "feeCcy": "USDT", "pnl": "0.8918", "clOrdId": "O4203356530692917248", "ordId": "4203356530714931201"}, {"ts": 1797776989618, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.04992", "fillSz": "4.66", "fee": "-0.04652544", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4203513800807477249"}, {"ts": 1797777017692, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "680", "fillSz": "29", "fee": "-0.03944", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4203510331111436289"}, {"ts": 1797778325680, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04862", "fillSz": "4.66", "fee": "-0.1132846", "feeCcy": "USDT", "pnl": "-6.058", "clOrdId": "O4203562529336920064", "ordId": "4203562529392488449"}, {"ts": 1797805908022, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "658.89", "fillSz": "4", "fee": "-0.0131778", "feeCcy": "USDT", "pnl": "-0.8444", "clOrdId": "O4204488039223068672", "ordId": "4204488039278637057"}, {"ts": 1797805908022, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "658.88", "fillSz": "25", "fee": "-0.08236", "feeCcy": "USDT", "pnl": "-5.28", "clOrdId": "O4204488039223068672", "ordId": "4204488039278637057"}, {"ts": 1797904454174, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1488.79", "fillSz": "1.95", "fee": "-0.05806281", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4207793404233707521"}, {"ts": 1797917758427, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1458.25", "fillSz": "1.95", "fee": "-0.142179375", "feeCcy": "USDT", "pnl": "-5.9553", "clOrdId": "O4208241115427833856", "ordId": "4208241115449847811"}, {"ts": 1797918779433, "instId": "WLD-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.239", "fillSz": "826", "fee": "-0.0394828", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4208154088540794881"}, {"ts": 1797939583720, "instId": "WLD-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.2482", "fillSz": "826", "fee": "-0.1025066", "feeCcy": "USDT", "pnl": "7.5992", "clOrdId": "O4208973451341662208", "ordId": "4208973451430785025"}, {"ts": 1797941870955, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "614.31", "fillSz": "32", "fee": "-0.03931584", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4209050187497533441"}, {"ts": 1797969216538, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "633.45", "fillSz": "32", "fee": "-0.101352", "feeCcy": "USDT", "pnl": "-6.1248", "clOrdId": "O4209967763751766016", "ordId": "4209967763773779969"}, {"ts": 1798009932676, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1525", "fillSz": "1.56", "fee": "-0.04758", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4211333922943201283"}, {"ts": 1798023983099, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.0494", "fillSz": "5.65", "fee": "-0.055822", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4211803751932293121"}, {"ts": 1798036508008, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1486.84", "fillSz": "1.56", "fee": "-0.11597352", "feeCcy": "USDT", "pnl": "-5.95296", "clOrdId": "O4212225690705397760", "ordId": "4212225690727411713"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.01", "fee": "-0.00024205", "feeCcy": "USDT", "pnl": "-0.0099", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.01", "fee": "-0.00024205", "feeCcy": "USDT", "pnl": "-0.0099", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.16", "fee": "-0.0038728", "feeCcy": "USDT", "pnl": "-0.1584", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.02", "fee": "-0.0004841", "feeCcy": "USDT", "pnl": "-0.0198", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.01", "fee": "-0.00024205", "feeCcy": "USDT", "pnl": "-0.0099", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "5.44", "fee": "-0.1316752", "feeCcy": "USDT", "pnl": "-5.3856", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798045819896, "instId": "WLD-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.256", "fillSz": "718", "fee": "-0.0367616", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4212537098069405697"}, {"ts": 1798070254111, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "712", "fillSz": "27", "fee": "-0.038448", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4213294593599664129"}, {"ts": 1798122654059, "instId": "WLD-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.2581", "fillSz": "718", "fee": "-0.03706316", "feeCcy": "USDT", "pnl": "1.5078", "clOrdId": "O4215116272582854656", "ordId": "4215116272604868609"}, {"ts": 1798204333429, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "802.42", "fillSz": "11", "fee": "-0.0441331", "feeCcy": "USDT", "pnl": "9.9462", "clOrdId": "O4217856977482876928", "ordId": "4217856977538445313"}, {"ts": 1798204333429, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "802.42", "fillSz": "16", "fee": "-0.0641936", "feeCcy": "USDT", "pnl": "14.4672", "clOrdId": "O4217856977482876928", "ordId": "4217856977538445313"}, {"ts": 1798213442260, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.0498", "fillSz": "5.9", "fee": "-0.058764", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4218145387075399685"}, {"ts": 1798213510046, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1565", "fillSz": "1.87", "fee": "-0.058531", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4218143368944087041"}, {"ts": 1798320543413, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04879", "fillSz": "5.9", "fee": "-0.1439305", "feeCcy": "USDT", "pnl": "-5.959", "clOrdId": "O4221756337488726016", "ordId": "4221756337544294401"}, {"ts": 1798340340550, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "800", "fillSz": "34", "fee": "-0.0544", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4222404227891523585"}, {"ts": 1798426007475, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "782.24", "fillSz": "34", "fee": "-0.1329808", "feeCcy": "USDT", "pnl": "-6.0384", "clOrdId": "O4225295124118439936", "ordId": "4225295124174008321"}, {"ts": 1798441847375, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1532.89", "fillSz": "1.87", "fee": "-0.143325215", "feeCcy": "USDT", "pnl": "-6.00457", "clOrdId": "O4225826622999431168", "ordId": "4225826623021445121"}, {"ts": 1798464984511, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "788", "fillSz": "24", "fee": "-0.037824", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4226151085788950529"}, {"ts": 1798488245676, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "811.72", "fillSz": "24", "fee": "-0.0974064", "feeCcy": "USDT", "pnl": "-5.6928", "clOrdId": "O4227383491668805632", "ordId": "4227383491724374018"}, {"ts": 1798526726682, "instId": "XRP-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.767", "fillSz": "3.77", "fee": "-0.0578318", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4228670064243830785"}, {"ts": 1798527832774, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.0473", "fillSz": "6.11", "fee": "-0.0578006", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4228358188918173697"}, {"ts": 1798541063488, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04637", "fillSz": "6.11", "fee": "-0.14166035", "feeCcy": "USDT", "pnl": "-5.6823", "clOrdId": "O4229155763349948416", "ordId": "4229155763371962369"}, {"ts": 1798549334263, "instId": "XRP-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.7517", "fillSz": "3.77", "fee": "-0.14169545", "feeCcy": "USDT", "pnl": "-5.7681", "clOrdId": "O4229433284473718784", "ordId": "4229433284562841601"}, {"ts": 1798551905123, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1542", "fillSz": "1.9", "fee": "-0.058596", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4229159062645043203"}, {"ts": 1798563397197, "instId": "TRX-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.2865", "fillSz": "0.01", "fee": "-0.0014325", "feeCcy": "USDT", "pnl": "0", "clOrdId": "v4t1798563397139", "ordId": "4229905158325465089"}, {"ts": 1798563399675, "instId": "TRX-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.28649", "fillSz": "0.01", "fee": "-0.00143245", "feeCcy": "USDT", "pnl": "-0.0001", "clOrdId": "", "ordId": "4229905241473347585"}, {"ts": 1798566324024, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1537.06", "fillSz": "1.9", "fee": "-0.1460207", "feeCcy": "USDT", "pnl": "-0.9386", "clOrdId": "", "ordId": "4230003366309457922"}], "log": {"done_bars": 44, "errors": 0, "last_done": "2026-12-31 11:00 state: {\"BTC\"", "last_lines": ["[2026-12-31 20:00:31] already processed bar 2026-12-31 11:00 UTC", "[2026-12-31 20:00:53] already processed bar 2026-12-31 11:00 UTC", "[2026-12-31 20:01:15] already processed bar 2026-12-31 11:00 UTC"]}};
+const DATA = {"generated": "2026-12-31 21:04:24", "ts": 1798722258.1986864, "totalEq": 180.0646344856258, "totalEqUsd": 179.81634521659402, "avail": 180.0646344856258, "positions": [], "last_bar": 1798718400, "last_bar_cst": "2026-12-31 20:00", "state_updated": "2026-12-31 21:00:15", "coins": {"BTC": {"inst": "BTC-USDT-SWAP", "price": 50988.0, "last": 50946.9, "chg24h": 4.266274817190352, "high24h": 51724.4, "low24h": 48168.1, "vol24h": 8647741488.896582, "gate": 0, "atr1": 454.50572584438817, "atr_pct": 0.8913974383078138, "bar_ts": 1798718400, "zone": [51126.6, 51724.4], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.38508565190148186, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.38508565190148186, "streak": 0}}, "ETH": {"inst": "ETH-USDT-SWAP", "price": 1638.85, "last": 1636.55, "chg24h": 3.78932014205986, "high24h": 1660.21, "low24h": 1548.37, "vol24h": 6744133122.3618, "gate": 0, "atr1": 15.065631599283451, "atr_pct": 0.9192806906845319, "bar_ts": 1798718400, "zone": [1616.75, 1633.21], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.4205482763547346, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.4205482763547346, "streak": 0}}, "SOL": {"inst": "SOL-USDT-SWAP", "price": 62.48, "last": 62.52, "chg24h": 4.286905754795667, "high24h": 62.73, "low24h": 58.42, "vol24h": 912095419.6656001, "gate": 0, "atr1": 0.6664881538090912, "atr_pct": 1.0667223972616697, "bar_ts": 1798718400, "zone": [62.12, 62.95], "long": {"signal": false, "loc": true, "depth_atr": 2.7307312059462663, "vol_ratio": 3.669639510734383, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 3.669639510734383, "streak": 0}}, "ZEC": {"inst": "ZEC-USDT-SWAP", "price": 1057.08, "last": 1054.82, "chg24h": 11.571576653762339, "high24h": 1079.0, "low24h": 931.21, "vol24h": 2901002935.4409995, "gate": 0, "atr1": 23.997669539332172, "atr_pct": 2.270184805249572, "bar_ts": 1798718400, "zone": [1024.24, 1048.02], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.6775706182212833, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.6775706182212833, "streak": 0}}, "XRP": {"inst": "XRP-USDT-SWAP", "price": 0.7611, "last": 0.7614, "chg24h": 1.614840517816618, "high24h": 0.7773, "low24h": 0.7388, "vol24h": 190675445.202, "gate": 0, "atr1": 0.006688527447866903, "atr_pct": 0.8787974573468537, "bar_ts": 1798718400, "zone": [0.7551, 0.7637], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.9379838736536211, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.9379838736536211, "streak": 0}}, "NEAR": {"inst": "NEAR-USDT-SWAP", "price": 2.688, "last": 2.684, "chg24h": 10.090237899917964, "high24h": 2.693, "low24h": 2.398, "vol24h": 127845477.01200001, "gate": 0, "atr1": 0.04581172700454498, "atr_pct": 1.7043053201095602, "bar_ts": 1798718400, "zone": [2.647, 2.708], "long": {"signal": false, "loc": true, "depth_atr": 1.6589638716842112, "vol_ratio": 0.9057378182438954, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.9057378182438954, "streak": 0}}, "TRX": {"inst": "TRX-USDT-SWAP", "price": 0.28599, "last": 0.28591, "chg24h": -0.17806019132742268, "high24h": 0.28836, "low24h": 0.28565, "vol24h": 4151350.2998, "gate": 0, "atr1": 0.0006894390311418706, "atr_pct": 0.24107102735825398, "bar_ts": 1798718400, "zone": [0.2845, 0.28543], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.9784098906865956, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.9784098906865956, "streak": 0}}, "LINK": {"inst": "LINK-USDT-SWAP", "price": 7.787, "last": 7.78, "chg24h": 3.9967918727442875, "high24h": 7.944, "low24h": 7.294, "vol24h": 28674745.222, "gate": -1, "atr1": 0.08401123331918078, "atr_pct": 1.0788652025064953, "bar_ts": 1798718400, "zone": [7.733, 7.781], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 1.3220282392198808, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 1.3220282392198808, "streak": 0}}, "ENA": {"inst": "ENA-USDT-SWAP", "price": 0.12999, "last": 0.13194, "chg24h": 5.408644243828387, "high24h": 0.13351, "low24h": 0.12042, "vol24h": 40010803.6806, "gate": 1, "atr1": 0.0021649564987022475, "atr_pct": 1.6654792666376241, "bar_ts": 1798718400, "zone": [0.1311, 0.13415], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 1.2848021769912774, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 1.2848021769912774, "streak": 0}}, "DOGE": {"inst": "DOGE-USDT-SWAP", "price": 0.04807, "last": 0.04809, "chg24h": 3.441600344160034, "high24h": 0.04837, "low24h": 0.04533, "vol24h": 160210512.525, "gate": 0, "atr1": 0.0004640895201382883, "atr_pct": 0.9654452260001837, "bar_ts": 1798718400, "zone": [0.04798, 0.04848], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.7407824307392308, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.7407824307392308, "streak": 0}}, "XLM": {"inst": "XLM-USDT-SWAP", "price": 0.10968, "last": 0.10982, "chg24h": 0.9375000000000133, "high24h": 0.11203, "low24h": 0.10589, "vol24h": 8775180.2784, "gate": 0, "atr1": 0.0011143436788332596, "atr_pct": 1.0159953308107765, "bar_ts": 1798718400, "zone": [0.10829, 0.10987], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.932702582504099, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.932702582504099, "streak": 0}}, "AXS": {"inst": "AXS-USDT-SWAP", "price": 0.5477, "last": 0.5483, "chg24h": 3.9234268385140325, "high24h": 0.559, "low24h": 0.5179, "vol24h": 1604415.50188, "gate": 0, "atr1": 0.00516879215277367, "atr_pct": 0.9437268856625288, "bar_ts": 1798718400, "zone": [0.5488, 0.5563], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.3390865116674514, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.3390865116674514, "streak": 0}}, "RAY": {"inst": "RAY-USDT-SWAP", "price": 1.3306, "last": 1.3362, "chg24h": 5.778974034198847, "high24h": 1.378, "low24h": 1.2323, "vol24h": 2737013.2872, "gate": 0, "atr1": 0.02000826375150925, "atr_pct": 1.5037023712242032, "bar_ts": 1798718400, "zone": [1.336, 1.3596], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.3551111953956892, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.3551111953956892, "streak": 0}}, "ORDI": {"inst": "ORDI-USDT-SWAP", "price": 2.272, "last": 2.275, "chg24h": 2.3391812865497075, "high24h": 2.292, "low24h": 2.115, "vol24h": 2179124.22, "gate": 0, "atr1": 0.025611299366685374, "atr_pct": 1.127257894660448, "bar_ts": 1798718400, "zone": [2.276, 2.31], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.8676693694604032, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.8676693694604032, "streak": 0}}, "INJ": {"inst": "INJ-USDT-SWAP", "price": 5.292, "last": 5.283, "chg24h": 4.9046862589356754, "high24h": 5.315, "low24h": 4.903, "vol24h": 7220335.797900001, "gate": 0, "atr1": 0.05913369583763212, "atr_pct": 1.1174167769771755, "bar_ts": 1798718400, "zone": [5.248, 5.335], "long": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.49422515187831717, "streak": 0}, "short": {"signal": false, "loc": false, "depth_atr": null, "vol_ratio": 0.49422515187831717, "streak": 0}}}, "events": [], "fills": [{"ts": 1797650651454, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "1.21", "fee": "-0.01195964", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650708675, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.84", "fee": "-0.00830256", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650710577, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.01", "fee": "-0.00009884", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650711020, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "1.71", "fee": "-0.01690164", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650711041, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.85", "fee": "-0.0084014", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797650711517, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "0.04942", "fillSz": "0.04", "fee": "-0.00039536", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199274847636090881"}, {"ts": 1797657426826, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "684", "fillSz": "26", "fee": "-0.035568", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4199276891704979457"}, {"ts": 1797772183701, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "0.05071", "fillSz": "4.66", "fee": "-0.1181543", "feeCcy": "USDT", "pnl": "-6.0114", "clOrdId": "O4203356438787328000", "ordId": "4203356438842896385"}, {"ts": 1797772186444, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "680.57", "fillSz": "26", "fee": "-0.0884741", "feeCcy": "USDT", "pnl": "0.8918", "clOrdId": "O4203356530692917248", "ordId": "4203356530714931201"}, {"ts": 1797776989618, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.04992", "fillSz": "4.66", "fee": "-0.04652544", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4203513800807477249"}, {"ts": 1797777017692, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "680", "fillSz": "29", "fee": "-0.03944", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4203510331111436289"}, {"ts": 1797778325680, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04862", "fillSz": "4.66", "fee": "-0.1132846", "feeCcy": "USDT", "pnl": "-6.058", "clOrdId": "O4203562529336920064", "ordId": "4203562529392488449"}, {"ts": 1797805908022, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "658.89", "fillSz": "4", "fee": "-0.0131778", "feeCcy": "USDT", "pnl": "-0.8444", "clOrdId": "O4204488039223068672", "ordId": "4204488039278637057"}, {"ts": 1797805908022, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "658.88", "fillSz": "25", "fee": "-0.08236", "feeCcy": "USDT", "pnl": "-5.28", "clOrdId": "O4204488039223068672", "ordId": "4204488039278637057"}, {"ts": 1797904454174, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1488.79", "fillSz": "1.95", "fee": "-0.05806281", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4207793404233707521"}, {"ts": 1797917758427, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1458.25", "fillSz": "1.95", "fee": "-0.142179375", "feeCcy": "USDT", "pnl": "-5.9553", "clOrdId": "O4208241115427833856", "ordId": "4208241115449847811"}, {"ts": 1797918779433, "instId": "WLD-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.239", "fillSz": "826", "fee": "-0.0394828", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4208154088540794881"}, {"ts": 1797939583720, "instId": "WLD-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.2482", "fillSz": "826", "fee": "-0.1025066", "feeCcy": "USDT", "pnl": "7.5992", "clOrdId": "O4208973451341662208", "ordId": "4208973451430785025"}, {"ts": 1797941870955, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "614.31", "fillSz": "32", "fee": "-0.03931584", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4209050187497533441"}, {"ts": 1797969216538, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "633.45", "fillSz": "32", "fee": "-0.101352", "feeCcy": "USDT", "pnl": "-6.1248", "clOrdId": "O4209967763751766016", "ordId": "4209967763773779969"}, {"ts": 1798009932676, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1525", "fillSz": "1.56", "fee": "-0.04758", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4211333922943201283"}, {"ts": 1798023983099, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.0494", "fillSz": "5.65", "fee": "-0.055822", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4211803751932293121"}, {"ts": 1798036508008, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1486.84", "fillSz": "1.56", "fee": "-0.11597352", "feeCcy": "USDT", "pnl": "-5.95296", "clOrdId": "O4212225690705397760", "ordId": "4212225690727411713"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.01", "fee": "-0.00024205", "feeCcy": "USDT", "pnl": "-0.0099", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.01", "fee": "-0.00024205", "feeCcy": "USDT", "pnl": "-0.0099", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.16", "fee": "-0.0038728", "feeCcy": "USDT", "pnl": "-0.1584", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.02", "fee": "-0.0004841", "feeCcy": "USDT", "pnl": "-0.0198", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "0.01", "fee": "-0.00024205", "feeCcy": "USDT", "pnl": "-0.0099", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798036517309, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04841", "fillSz": "5.44", "fee": "-0.1316752", "feeCcy": "USDT", "pnl": "-5.3856", "clOrdId": "O4212226002862278656", "ordId": "4212226002951401473"}, {"ts": 1798045819896, "instId": "WLD-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.256", "fillSz": "718", "fee": "-0.0367616", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4212537098069405697"}, {"ts": 1798070254111, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "712", "fillSz": "27", "fee": "-0.038448", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4213294593599664129"}, {"ts": 1798122654059, "instId": "WLD-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.2581", "fillSz": "718", "fee": "-0.03706316", "feeCcy": "USDT", "pnl": "1.5078", "clOrdId": "O4215116272582854656", "ordId": "4215116272604868609"}, {"ts": 1798204333429, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "802.42", "fillSz": "11", "fee": "-0.0441331", "feeCcy": "USDT", "pnl": "9.9462", "clOrdId": "O4217856977482876928", "ordId": "4217856977538445313"}, {"ts": 1798204333429, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "802.42", "fillSz": "16", "fee": "-0.0641936", "feeCcy": "USDT", "pnl": "14.4672", "clOrdId": "O4217856977482876928", "ordId": "4217856977538445313"}, {"ts": 1798213442260, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.0498", "fillSz": "5.9", "fee": "-0.058764", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4218145387075399685"}, {"ts": 1798213510046, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1565", "fillSz": "1.87", "fee": "-0.058531", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4218143368944087041"}, {"ts": 1798320543413, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04879", "fillSz": "5.9", "fee": "-0.1439305", "feeCcy": "USDT", "pnl": "-5.959", "clOrdId": "O4221756337488726016", "ordId": "4221756337544294401"}, {"ts": 1798340340550, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "800", "fillSz": "34", "fee": "-0.0544", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4222404227891523585"}, {"ts": 1798426007475, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "782.24", "fillSz": "34", "fee": "-0.1329808", "feeCcy": "USDT", "pnl": "-6.0384", "clOrdId": "O4225295124118439936", "ordId": "4225295124174008321"}, {"ts": 1798441847375, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1532.89", "fillSz": "1.87", "fee": "-0.143325215", "feeCcy": "USDT", "pnl": "-6.00457", "clOrdId": "O4225826622999431168", "ordId": "4225826623021445121"}, {"ts": 1798464984511, "instId": "ZEC-USDT-SWAP", "side": "sell", "posSide": "short", "fillPx": "788", "fillSz": "24", "fee": "-0.037824", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4226151085788950529"}, {"ts": 1798488245676, "instId": "ZEC-USDT-SWAP", "side": "buy", "posSide": "short", "fillPx": "811.72", "fillSz": "24", "fee": "-0.0974064", "feeCcy": "USDT", "pnl": "-5.6928", "clOrdId": "O4227383491668805632", "ordId": "4227383491724374018"}, {"ts": 1798526726682, "instId": "XRP-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.767", "fillSz": "3.77", "fee": "-0.0578318", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4228670064243830785"}, {"ts": 1798527832774, "instId": "DOGE-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.0473", "fillSz": "6.11", "fee": "-0.0578006", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4228358188918173697"}, {"ts": 1798541063488, "instId": "DOGE-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.04637", "fillSz": "6.11", "fee": "-0.14166035", "feeCcy": "USDT", "pnl": "-5.6823", "clOrdId": "O4229155763349948416", "ordId": "4229155763371962369"}, {"ts": 1798549334263, "instId": "XRP-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.7517", "fillSz": "3.77", "fee": "-0.14169545", "feeCcy": "USDT", "pnl": "-5.7681", "clOrdId": "O4229433284473718784", "ordId": "4229433284562841601"}, {"ts": 1798551905123, "instId": "ETH-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "1542", "fillSz": "1.9", "fee": "-0.058596", "feeCcy": "USDT", "pnl": "0", "clOrdId": "", "ordId": "4229159062645043203"}, {"ts": 1798563397197, "instId": "TRX-USDT-SWAP", "side": "buy", "posSide": "long", "fillPx": "0.2865", "fillSz": "0.01", "fee": "-0.0014325", "feeCcy": "USDT", "pnl": "0", "clOrdId": "v4t1798563397139", "ordId": "4229905158325465089"}, {"ts": 1798563399675, "instId": "TRX-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "0.28649", "fillSz": "0.01", "fee": "-0.00143245", "feeCcy": "USDT", "pnl": "-0.0001", "clOrdId": "", "ordId": "4229905241473347585"}, {"ts": 1798566324024, "instId": "ETH-USDT-SWAP", "side": "sell", "posSide": "long", "fillPx": "1537.06", "fillSz": "1.9", "fee": "-0.1460207", "feeCcy": "USDT", "pnl": "-0.9386", "clOrdId": "", "ordId": "4230003366309457922"}], "log": {"done_bars": 45, "errors": 0, "last_done": "2026-12-31 12:00 state: {\"BTC\"", "last_lines": ["[2026-12-31 21:00:34] already processed bar 2026-12-31 12:00 UTC", "[2026-12-31 21:00:58] already processed bar 2026-12-31 12:00 UTC", "[2026-12-31 21:01:22] already processed bar 2026-12-31 12:00 UTC"]}, "coin_cfg": {"BTC": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 1.5, "exit_confirm": 3}, "ETH": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 2.5, "exit_confirm": 2}, "SOL": {"stop_atr": 2.0, "max_stop": 0.02, "lock_trigger_r": 1.5, "lock_profit_r": 0.2, "exit_buf": 1.5, "exit_confirm": 2}, "ZEC": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 1.5, "exit_confirm": 2}, "XRP": {"stop_atr": 2.0, "max_stop": 0.02, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 1.5, "exit_confirm": 2}, "NEAR": {"stop_atr": 2.0, "max_stop": 0.02, "lock_trigger_r": 0.0, "lock_profit_r": 0.0, "exit_buf": 1.5, "exit_confirm": 2}, "TRX": {"stop_atr": 1.5, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 1.5, "exit_confirm": 2}, "LINK": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 0.0, "lock_profit_r": 0.0, "exit_buf": 2.5, "exit_confirm": 2}, "ENA": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 1.5, "exit_confirm": 2}, "DOGE": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 3.0, "exit_confirm": 2}, "XLM": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 1.5, "exit_confirm": 2}, "AXS": {"stop_atr": 2.0, "max_stop": 0.02, "lock_trigger_r": 0.0, "lock_profit_r": 0.0, "exit_buf": 1.5, "exit_confirm": 2}, "RAY": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 2.5, "exit_confirm": 2}, "ORDI": {"stop_atr": 2.0, "max_stop": 0.02, "lock_trigger_r": 0.0, "lock_profit_r": 0.0, "exit_buf": 1.5, "exit_confirm": 2}, "INJ": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 0.0, "lock_profit_r": 0.0, "exit_buf": 1.0, "exit_confirm": 2}}, "exit_default": {"stop_atr": 2.0, "max_stop": 0.03, "lock_trigger_r": 2.0, "lock_profit_r": 0.3, "exit_buf": 1.5, "exit_confirm": 2}};
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => (x === null || x === undefined || !isFinite(x)) ? '—' : Number(x).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const fmtP = (x) => { if (x === null || x === undefined) return '—'; const a = Math.abs(x); const d = a >= 1000 ? 1 : a >= 100 ? 2 : a >= 1 ? 3 : a >= 0.01 ? 4 : 6; return Number(x).toLocaleString('en-US', {maximumFractionDigits: d}); };
 const pct = (x) => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + x.toFixed(2) + '%';
 const cls = (x) => x > 0 ? 'up' : x < 0 ? 'down' : 'mut';
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chip = (ok, txt, warn) => `<span class="chip ${ok ? 'ok' : (warn ? 'warn' : 'no')}">${txt}</span>`;
+const CFG_D = DATA.exit_default || {stop_atr:2.0, max_stop:0.03, lock_trigger_r:2.0, lock_profit_r:0.3, exit_buf:1.5, exit_confirm:2};
+let sigFilter = 'gate';
+
+function tsCst(ms){ return new Date(ms).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', hour12:false, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'}); }
 
 function render(){
   const d = DATA;
-  $('gen').textContent = d.generated; $('subline').textContent = '数据快照 ' + d.generated + ' CST · 15 币 · v4 实盘';
+  const keys = Object.keys(d.coins);
+  $('gen').textContent = d.generated;
+  $('subline').textContent = '数据快照 ' + d.generated + ' CST · ' + keys.length + ' 币 · v4 实盘';
   const sysPos = (d.positions || []).length;
-  const openSlots = Math.max(0, 5 - sysPos);
   const chg = d.totalEq - 180.86;
-  // stats
   $('stats').innerHTML = `
     <div class="card"><div class="k">账户权益（OKX · USDT）</div><div class="v">${fmt(d.totalEq)} <span style="font-size:12px" class="mut">USDT</span></div><div class="s">OKX 折算 ${fmt(d.totalEqUsd ?? (d.totalEq * 0.9986))} USD · 初始 180.86 · 变化 <span class="${cls(chg)}">${chg >= 0 ? '+' : ''}${fmt(chg)} (${pct(chg / 180.86 * 100)})</span></div></div>
     <div class="card"><div class="k">可用保证金</div><div class="v">${fmt(d.avail)} <span style="font-size:12px" class="mut">USDT</span></div><div class="s">每笔保证金预算 ≈ ${fmt(d.totalEq / 5)} U（总权益/5）</div></div>
     <div class="card"><div class="k">持仓（系统 / 上限 5）</div><div class="v">${sysPos} <span style="font-size:13px" class="mut">/ 5</span></div><div class="s">${sysPos === 0 ? '空仓 · 5 个仓位额度可用' : '有持仓，见下表'}</div></div>
-    <div class="card"><div class="k">系统交易事件</div><div class="v">${(d.events || []).length} <span style="font-size:12px" class="mut">条</span></div><div class="s">${(d.events || []).length === 0 ? '尚未开过仓（等待 v4 确认信号）' : '见下方事件列表'}</div></div>`;
-  // positions
-  if (!d.positions || !d.positions.length) {
-    $('posbox').innerHTML = '<div class="empty">当前账户无任何持仓（程序 0 单）</div>';
-  } else {
-    let h = '<div class="card" style="padding:6px 10px"><table><thead><tr><th>合约</th><th>方向</th><th class="num">张数</th><th class="num">开仓价</th><th class="num">杠杆</th><th class="num">保证金</th><th class="num">强平价</th><th class="num">浮盈亏</th></tr></thead><tbody>';
+    <div class="card"><div class="k">系统交易事件</div><div class="v">${(d.events || []).length} <span style="font-size:12px" class="mut">条</span></div><div class="s">${(d.events || []).length === 0 ? '尚未开过仓（等待确认信号）' : '见下方事件列表'}</div></div>`;
+  const posHtml = () => {
+    if (!d.positions || !d.positions.length) return '<div class="empty">当前账户无任何持仓（程序 0 单）</div>';
+    let h = '<div class="tblwrap"><table><thead><tr><th>合约</th><th>方向</th><th class="num">张数</th><th class="num">开仓价</th><th class="num">杠杆</th><th class="num">保证金</th><th class="num">强平价</th><th class="num">浮盈亏</th></tr></thead><tbody>';
     for (const p of d.positions) h += `<tr><td><b>${esc(p.instId)}</b></td><td>${p.posSide === 'long' ? '<span class="tag long">多</span>' : '<span class="tag short">空</span>'}</td><td class="num">${p.pos}</td><td class="num">${fmtP(p.avgPx)}</td><td class="num">${p.lever}x ${p.mgnMode}</td><td class="num">${fmt(p.margin)}</td><td class="num">${fmtP(p.liqPx)}</td><td class="num ${cls(+p.upl)}">${fmt(p.upl)}</td></tr>`;
-    h += '</tbody></table></div>';
-    $('posbox').innerHTML = h;
-  }
-  // watch (gate != 0)
-  const keys = Object.keys(d.coins);
-  const watchKeys = keys.filter(k => d.coins[k].gate !== 0);
-  if (!watchKeys.length) $('watch').innerHTML = '<div class="empty">15 币均未通过方向门</div>';
-  else $('watch').innerHTML = watchKeys.map(k => { const c = d.coins[k]; const L = c.long, S = c.short; const g = c.gate === 1 ? 'long' : 'short'; const sd = g === 'long' ? L : S;
-      return `<div class="card"><div class="row" style="justify-content:space-between"><b>${k}/USDT</b><span class="tag ${g}">方向门：${g === 'long' ? '多' : '空'}</span></div>
-      <div style="margin-top:6px"><span class="mono" style="font-family:var(--mono)">${fmtP(c.last)}</span> <span class="${cls(c.chg24h)}" style="font-size:12px;font-weight:650">${pct(c.chg24h)}</span></div>
-      <div class="meta"><span>1h收盘 ${fmtP(c.price)}</span><span>ATR ${c.atr_pct.toFixed(2)}%</span><span>结构 <span class="chip ${sd.loc ? 'ok' : 'no'}">${sd.loc ? '在区' : '未在区'}</span></span><span>量能 <span class="chip ${(sd.vol_ratio ?? 0) >= 0.9 ? 'ok' : 'no'}">${sd.vol_ratio == null ? '—' : sd.vol_ratio.toFixed(2)}</span></span><span>信号 <span class="chip ${sd.signal ? 'ok' : 'no'}">${sd.signal ? '确认' : '未确认'}</span></span></div></div>`; }).join('');
-  // events
-  if (!d.events || !d.events.length) {
-    $('events').innerHTML = '<div class="empty">今日无开仓/平仓事件 · 系统在等待 v4 的「方向门 + 4h 区 + 1h 确认 + 深度 1.2–2.4×ATR + 量能 ≥0.9×」条件同时满足</div>';
-  } else {
-    let h = '<div class="card" style="padding:6px 10px"><table><thead><tr><th>时间</th><th>币</th><th>类型</th><th>方向</th><th class="num">价格</th><th class="num">名义</th><th class="num">盈亏</th></tr></thead><tbody>';
-    for (const e of d.events.slice().reverse()) h += `<tr><td>${esc(e.ts || '')}</td><td><b>${esc(e.coin || '')}</b></td><td>${e.type === 'entry' ? '<span class="tag b">开仓</span>' : e.type === 'lock' ? '<span class="tag b">锁利</span>' : '<span class="tag warn">平仓</span>'}</td><td>${(e.side === 'long' || e.side === 1) ? '<span class="tag long">多</span>' : '<span class="tag short">空</span>'}</td><td class="num">${fmtP(e.fill_px ?? e.entry_price ?? e.exit_price ?? e.new_stop)}</td><td class="num">${e.notional ? fmt(e.notional) : '—'}</td><td class="num ${e.pnl ? cls(e.pnl) : ''}">${e.pnl ? fmt(e.pnl) : '—'}</td></tr>`;
-    h += '</tbody></table></div>'; $('events').innerHTML = h;
-  }
-  // OKX 成交明细（与 OKX App 成交记录同源）
+    return h + '</tbody></table></div>';
+  };
+  $('posbox').innerHTML = posHtml(); $('posbox2').innerHTML = posHtml();
+  const evRows = (n) => {
+    const evs = (d.events || []).slice().reverse();
+    if (!evs.length) return '<div class="empty">今日无开仓/平仓事件 · 系统在等待「方向门 + 4h 区 + 1h 确认 + 深度 1.2–2.4×ATR」同时满足</div>';
+    let h = '<div class="tblwrap"><table><thead><tr><th>时间</th><th>币</th><th>类型</th><th>方向</th><th class="num">价格</th><th class="num">名义</th><th class="num">盈亏</th></tr></thead><tbody>';
+    for (const e of evs.slice(0, n)) h += `<tr><td>${esc(e.ts || '')}</td><td><b>${esc(e.coin || '')}</b></td><td>${e.type === 'entry' ? '<span class="tag b">开仓</span>' : e.type === 'lock' ? '<span class="tag b">锁利</span>' : '<span class="tag warn">平仓</span>'}</td><td>${(e.side === 'long' || e.side === 1) ? '<span class="tag long">多</span>' : '<span class="tag short">空</span>'}</td><td class="num">${fmtP(e.fill_px ?? e.entry_price ?? e.exit_price ?? e.new_stop)}</td><td class="num">${e.notional ? fmt(e.notional) : '—'}</td><td class="num ${e.pnl ? cls(e.pnl) : ''}">${e.pnl ? fmt(e.pnl) : '—'}</td></tr>`;
+    return h + '</tbody></table></div>';
+  };
+  $('events').innerHTML = evRows(8);
   const fl = (d.fills || []).slice().reverse();
-  if (!fl.length) {
-    $('fills').innerHTML = '<div class="empty">OKX 账户暂无成交记录</div>';
-  } else {
-    const tsCst = (ms) => new Date(ms).toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
-    let h = '<div class="card" style="padding:6px 10px"><table><thead><tr><th>时间 (北京)</th><th>合约</th><th>买卖</th><th>持仓方向</th><th class="num">成交价</th><th class="num">数量</th><th class="num">手续费</th><th class="num">平仓盈亏</th></tr></thead><tbody>';
+  if (!fl.length) $('fills').innerHTML = '<div class="empty">OKX 账户暂无成交记录</div>';
+  else {
+    let h = '<div class="tblwrap"><table><thead><tr><th>时间 (北京)</th><th>合约</th><th>买卖</th><th>持仓方向</th><th class="num">成交价</th><th class="num">数量</th><th class="num">手续费</th><th class="num">平仓盈亏</th></tr></thead><tbody>';
     for (const x of fl.slice(0, 30)) h += `<tr><td>${tsCst(x.ts)}</td><td><b>${esc(x.instId)}</b></td><td><span class="tag ${x.side === 'buy' ? 'long' : 'short'}">${x.side === 'buy' ? '买入' : '卖出'}</span></td><td>${x.posSide === 'long' ? '<span class="tag long">多</span>' : x.posSide === 'short' ? '<span class="tag short">空</span>' : '—'}</td><td class="num">${fmtP(+x.fillPx)}</td><td class="num">${esc(x.fillSz)}</td><td class="num">${fmt(+x.fee)} ${esc(x.feeCcy || '')}</td><td class="num ${x.pnl && +x.pnl ? cls(+x.pnl) : ''}">${x.pnl && +x.pnl ? fmt(+x.pnl) : '—'}</td></tr>`;
     h += '</tbody></table></div>'; $('fills').innerHTML = h;
   }
-  // coins
-  $('coins').innerHTML = keys.map(k => { const c = d.coins[k]; const g = c.gate === 1 ? '<span class="tag long">多</span>' : c.gate === -1 ? '<span class="tag short">空</span>' : '<span class="tag off">未过</span>';
-    const side = (s, gcol) => { const dpt = s.depth_atr, vr = s.vol_ratio;
-      return `<div><b>${gcol}</b> <span class="chip ${s.signal ? 'ok' : 'no'}">${s.signal ? '★ 信号' : '待确认'}</span>
-        <span class="chip ${s.loc ? 'ok' : 'no'}">结构 ${s.loc ? '✓' : '×'}</span>
-        <span class="chip ${(dpt !== null && dpt >= 1.2 && dpt <= 2.4) ? 'ok' : 'no'}">深度 ${dpt === null || dpt === undefined ? '—' : dpt.toFixed(2)} ATR</span>
-        <span class="chip ${(vr !== null && vr >= 0.9) ? 'ok' : 'no'}">量能 ${vr === null || vr === undefined ? '—' : vr.toFixed(2)}</span></div>`; };
-    return `<div class="coin ${(c.gate !== 0 || c.long.signal || c.short.signal) ? 'hot' : ''}">
-      <div class="hd"><span class="sym">${k} <span class="mut" style="font-weight:500;font-size:11px">/USDT 永续</span></span><span>${g}</span></div>
-      <div style="margin-top:5px"><span class="px">${fmtP(c.last)}</span><span class="chg ${cls(c.chg24h)}">${pct(c.chg24h)}</span></div>
-      <div class="meta"><span>1h收盘 ${fmtP(c.price)}</span><span>1h ATR ${c.atr_pct.toFixed(2)}%</span><span>24h 额 ${c.vol24h ? (c.vol24h / 1e6).toFixed(0) + 'M' : '—'}</span></div>
-      <div class="cond">${side(c.long, '做多')}${side(c.short, '做空')}</div>
-    </div>`; }).join('');
-  // log / health
+  let rows = keys.map(k => ({k, c: d.coins[k]}));
+  rows.sort((a, b) => (Math.abs(b.c.gate) - Math.abs(a.c.gate)) || ((b.c.long.signal ? 1 : 0) - (a.c.long.signal ? 1 : 0)) || a.k.localeCompare(b.k));
+  const filt = rows.filter(r => sigFilter === 'all' ? true : sigFilter === 'gate' ? r.c.gate !== 0 : r.c.long.signal);
+  $('sigbody').innerHTML = filt.length ? filt.map(r => {
+    const c = r.c, L = c.long;
+    const gate = c.gate === 1 ? '<span class="tag long">多 ↑</span>' : c.gate === -1 ? '<span class="tag short">空 ↓</span>' : '<span class="tag off">未过</span>';
+    const depthOk = L.depth_atr !== null && L.depth_atr !== undefined && L.depth_atr >= 1.2 && L.depth_atr <= 2.4;
+    const sig = c.long.signal ? '<span class="tag long">★ 多信号</span>' : (c.gate === 1 ? chip(false, '待确认') : chip(false, '—'));
+    const cfg = (d.coin_cfg || {})[r.k] || CFG_D;
+    return `<tr class="${c.gate !== 0 ? 'hot' : ''}"><td><b>${r.k}</b></td><td class="num">${fmtP(c.last)}</td><td class="num ${cls(c.chg24h)}">${pct(c.chg24h)}</td><td class="num dim">${fmtP(c.price)}</td><td class="num">${c.atr_pct.toFixed(2)}%</td><td>${gate}</td><td>${chip(L.loc, L.loc ? '在区' : '未在区')}</td><td class="num">${L.depth_atr == null ? '—' : L.depth_atr.toFixed(2)}</td><td class="num">${L.vol_ratio == null ? '—' : L.vol_ratio.toFixed(2)}</td><td class="num">${L.streak}/${cfg.exit_confirm}</td><td>${sig}</td></tr>`;
+  }).join('') : '<tr><td colspan="11"><div class="empty" style="border:0">当前筛选下没有币</div></td></tr>';
+  $('cfgbody').innerHTML = keys.map(k => {
+    const cfg = (d.coin_cfg || {})[k] || CFG_D;
+    const isDef = Math.abs(cfg.stop_atr - CFG_D.stop_atr) < 1e-9 && Math.abs(cfg.max_stop - CFG_D.max_stop) < 1e-9 && Math.abs(cfg.lock_trigger_r - CFG_D.lock_trigger_r) < 1e-9 && Math.abs(cfg.lock_profit_r - CFG_D.lock_profit_r) < 1e-9 && Math.abs(cfg.exit_buf - CFG_D.exit_buf) < 1e-9 && cfg.exit_confirm === CFG_D.exit_confirm;
+    const lock = cfg.lock_trigger_r > 0 ? `${cfg.lock_trigger_r}R → +${cfg.lock_profit_r}R` : '不锁利';
+    return `<tr><td><b>${k}</b>${isDef ? '' : ' <span class="chip ok">定制</span>'}</td><td>${cfg.stop_atr.toFixed(1)}×ATR</td><td class="num">${(cfg.max_stop * 100).toFixed(0)}%</td><td>${lock}</td><td class="num">${cfg.exit_buf.toFixed(1)}×ATR</td><td class="num">${cfg.exit_confirm} 根</td></tr>`;
+  }).join('');
   const lg = d.log || {};
   $('health').innerHTML = `
     <div class="card"><div class="k">最近处理 K 线</div><div class="v" style="font-size:15px">${d.last_bar_cst || lg.last_done || '—'}</div><div class="s">北京时间（UTC+8） · state.json 更新 ${d.state_updated || '—'}</div></div>
@@ -248,7 +255,15 @@ function render(){
   $('logbox').textContent = ((lg.last_lines || []).join('\n')) || '(空)';
 }
 render();
-// 实时刷新：直接读 OKX 公共行情，让「最新价 / 24h涨跌」与 OKX App 同步（快照只是兜底）
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ['ov', 'sig', 'pos', 'strat', 'log'].forEach(t => $('page-' + t).classList.toggle('hide', t !== b.dataset.t));
+});
+document.querySelectorAll('#sigfilter .fbtn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#sigfilter .fbtn').forEach(x => x.classList.toggle('on', x === b));
+  sigFilter = b.dataset.f; render();
+});
+// 实时刷新：直接读 OKX 公共行情，让「最新价 / 涨跌」与 OKX App 同步（快照只是兜底）
 async function refreshLive(){
   try{
     const r = await fetch('https://www.okx.com/api/v5/market/tickers?instType=SWAP', {cache: 'no-store'});
@@ -260,26 +275,19 @@ async function refreshLive(){
     for(const k in DATA.coins){
       const c = DATA.coins[k], t = m[c.inst];
       if(!t) continue;
-      const last = parseFloat(t.last), o24 = parseFloat(t.sodUtc8) || parseFloat(t.open24h);
+      const last = parseFloat(t.last), base = parseFloat(t.sodUtc8) || parseFloat(t.open24h);
       if(!(last > 0)) continue;
       c.last = last;
-      if(o24 > 0) c.chg24h = (last / o24 - 1) * 100;
+      if(base > 0) c.chg24h = (last / base - 1) * 100;
       if(parseFloat(t.high24h) > 0) c.high24h = parseFloat(t.high24h);
       if(parseFloat(t.low24h) > 0) c.low24h = parseFloat(t.low24h);
       n++;
     }
-    if(n){
-      render();
-      $('subline').textContent = '数据快照 ' + DATA.generated + ' CST · 15 币 · v4 实盘 · 价格/24h涨跌 实时同步 OKX（每 15 秒）';
-    }
+    if(n) render();
   }catch(e){}
 }
 setInterval(refreshLive, 15000);
 refreshLive();
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['ov', 'sig', 'rule', 'log'].forEach(t => $('page-' + t).classList.toggle('hide', t !== b.dataset.t));
-});
 </script>
 </body>
 </html>
