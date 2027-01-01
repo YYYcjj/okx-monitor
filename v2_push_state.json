@@ -1,4 +1,6 @@
 {
   "last_summary_date": "2027-01-01",
-  "active_signals": []
+  "active_signals": [
+    "ETH|1"
+  ]
 }
