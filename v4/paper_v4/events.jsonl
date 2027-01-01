@@ -63,3 +63,4 @@
 {"type": "run", "ts": "2027-01-01 13:01:49", "bar": "2027-01-01 04:00", "delay_min": 1.82, "entry_window_ok": true, "events": [], "total_equity_mark": 70000.0}
 {"type": "run", "ts": "2027-01-01 14:02:06", "bar": "2027-01-01 05:00", "delay_min": 2.11, "entry_window_ok": true, "events": [], "total_equity_mark": 70000.0}
 {"type": "run", "ts": "2027-01-01 15:02:03", "bar": "2027-01-01 06:00", "delay_min": 2.06, "entry_window_ok": true, "events": [], "total_equity_mark": 70000.0}
+{"type": "run", "ts": "2027-01-01 16:02:00", "bar": "2027-01-01 07:00", "delay_min": 2.01, "entry_window_ok": true, "events": [], "total_equity_mark": 70000.0}
